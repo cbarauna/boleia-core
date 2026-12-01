@@ -3,8 +3,9 @@ package br.com.boleia.core.infrastructure.rest;
 import br.com.boleia.core.application.auth.AuthService;
 import br.com.boleia.core.application.user.UserService;
 import br.com.boleia.core.infrastructure.security.JwtTokenIssuer;
-import io.quarkus.security.Authenticated;
+import br.com.boleia.core.domain.user.Role;
 import jakarta.annotation.security.PermitAll;
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -42,7 +43,7 @@ public class AuthResource {
     /** Troca a própria senha, confirmando a atual. */
     @PUT
     @Path("/password")
-    @Authenticated
+    @RolesAllowed({Role.DONO_NAME, Role.OPERADOR_NAME})
     public Response changePassword(@Valid @NotNull ChangePasswordRequest request) {
         userService.changePassword(UUID.fromString(jwt.getSubject()), request.currentPassword(), request.newPassword());
         return Response.noContent().build();
@@ -76,7 +77,7 @@ public class AuthResource {
     /** Quem está logado, a partir do próprio token. */
     @GET
     @Path("/me")
-    @Authenticated
+    @RolesAllowed({Role.DONO_NAME, Role.OPERADOR_NAME})
     public MeResponse me() {
         return new MeResponse(
                 UUID.fromString(jwt.getSubject()),

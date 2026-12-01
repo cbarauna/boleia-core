@@ -46,4 +46,32 @@ public final class TestData {
                 """.formatted(createCustomer(token, "Cliente Teste"), createPlace(token, "Campinas"),
                 createPlace(token, "Sorocaba"));
     }
+
+    public static String createDriver(String token, String name) {
+        return given().auth().oauth2(token).contentType(ContentType.JSON)
+                .body(Map.of("name", name, "phone", "(11) 98888-7777", "type", "AGREGADO"))
+                .when().post("/v1/drivers")
+                .then().statusCode(201).extract().path("id");
+    }
+
+    public static String createShipment(String token) {
+        return given().auth().oauth2(token).contentType(ContentType.JSON)
+                .body(shipmentBody(token))
+                .when().post("/v1/shipments")
+                .then().statusCode(201).extract().path("id");
+    }
+
+    /** Viagem planejada para amanhã, com o motorista informado. */
+    public static String createTrip(String token, String driverId) {
+        return given().auth().oauth2(token).contentType(ContentType.JSON)
+                .body(Map.of("driverId", driverId, "plannedDate", java.time.LocalDate.now().plusDays(1).toString()))
+                .when().post("/v1/trips")
+                .then().statusCode(201).extract().path("id");
+    }
+
+    public static void setStops(String token, String tripId, java.util.List<Map<String, String>> stops, int expectedStatus) {
+        given().auth().oauth2(token).contentType(ContentType.JSON).body(stops)
+                .when().put("/v1/trips/" + tripId + "/stops")
+                .then().statusCode(expectedStatus);
+    }
 }

@@ -1,6 +1,7 @@
 package br.com.boleia.core.infrastructure.security;
 
 import br.com.boleia.core.application.auth.TokenIssuer;
+import br.com.boleia.core.domain.user.Role;
 import br.com.boleia.core.domain.user.User;
 import io.quarkus.runtime.StartupEvent;
 import io.smallrye.jwt.auth.principal.JWTParser;
@@ -25,12 +26,17 @@ import java.util.Set;
 public class JwtTokenIssuer implements TokenIssuer {
 
     public static final String COMPANY_CLAIM = "company_id";
+    public static final String TRIP_CLAIM = "trip_id";
+    public static final String LINK_CLAIM = "link_id";
 
     @ConfigProperty(name = "mp.jwt.verify.issuer")
     String issuer;
 
     @ConfigProperty(name = "boleia.jwt.lifespan", defaultValue = "PT8H")
     Duration lifespan;
+
+    @ConfigProperty(name = "boleia.jwt.driver-lifespan", defaultValue = "PT15M")
+    Duration driverLifespan;
 
     @Inject
     JWTParser parser;
@@ -60,6 +66,27 @@ public class JwtTokenIssuer implements TokenIssuer {
                 .groups(Set.of(user.role().name()))
                 .claim(COMPANY_CLAIM, user.companyId().toString())
                 .claim("name", user.name())
+                .issuedAt(now)
+                .expiresAt(expiresAt)
+                .sign();
+        return new IssuedToken(token, expiresAt);
+    }
+
+    /**
+     * Token do motorista: groups = MOTORISTA, sub = id do motorista, com a empresa, a viagem e o
+     * link que o originou. Vale 15 minutos; a renovação confere se o link continua ativo.
+     */
+    @Override
+    public IssuedToken issueDriver(DriverGrant grant) {
+        Instant now = Instant.now();
+        Instant expiresAt = now.plus(driverLifespan);
+        String token = Jwt.issuer(issuer)
+                .subject(grant.driverId().toString())
+                .groups(Set.of(Role.MOTORISTA_NAME))
+                .claim(COMPANY_CLAIM, grant.companyId().toString())
+                .claim(TRIP_CLAIM, grant.tripId().toString())
+                .claim(LINK_CLAIM, grant.linkId().toString())
+                .claim("name", grant.driverName())
                 .issuedAt(now)
                 .expiresAt(expiresAt)
                 .sign();

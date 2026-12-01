@@ -6,6 +6,8 @@ import br.com.boleia.core.application.shared.InvalidReferenceException;
 import br.com.boleia.core.application.shared.PlanLimitException;
 import br.com.boleia.core.application.shared.ResourceNotFoundException;
 import br.com.boleia.core.domain.shared.DomainValidationException;
+import br.com.boleia.core.domain.shipment.InvalidShipmentTransitionException;
+import br.com.boleia.core.domain.trip.TripStateException;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
@@ -32,6 +34,16 @@ public class ApiExceptionMappers {
 
     @ServerExceptionMapper
     public Response conflict(ConflictException e) {
+        return error(Response.Status.CONFLICT, e.getMessage());
+    }
+
+    @ServerExceptionMapper
+    public Response tripState(TripStateException e) {
+        return error(Response.Status.CONFLICT, e.getMessage());
+    }
+
+    @ServerExceptionMapper
+    public Response shipmentTransition(InvalidShipmentTransitionException e) {
         return error(Response.Status.CONFLICT, e.getMessage());
     }
 

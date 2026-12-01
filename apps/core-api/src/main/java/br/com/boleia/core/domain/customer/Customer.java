@@ -3,6 +3,7 @@ package br.com.boleia.core.domain.customer;
 import br.com.boleia.core.domain.shared.Document;
 import br.com.boleia.core.domain.shared.DomainValidationException;
 import br.com.boleia.core.domain.shared.Ids;
+import br.com.boleia.core.domain.shared.Phone;
 
 import java.util.Locale;
 import java.util.Objects;
@@ -34,10 +35,7 @@ public record Customer(
         }
         phone = blankToNull(phone);
         if (phone != null) {
-            phone = phone.replaceAll("[^0-9+]", "");
-            if (!phone.matches("\\+?\\d{10,13}")) {
-                throw new DomainValidationException("Telefone deve ter DDD e número (10 a 13 dígitos)");
-            }
+            phone = Phone.normalize(phone);
         }
     }
 

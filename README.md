@@ -100,6 +100,10 @@ curl -s localhost:8080/v1/shipments -H "Authorization: Bearer <accessToken>"
 | `/v1/customers` | embarcadores e destinatários, com CPF ou CNPJ (inclusive alfanumérico) |
 | `/v1/places` | endereços de coleta e entrega |
 | `/v1/shipments` | entregas, que só aceitam cliente e locais da própria empresa |
+| `/v1/drivers`, `/v1/vehicles` | motoristas (plano grátis: 5) e veículos (placa antiga ou Mercosul) |
+| `/v1/trips` | viagens (romaneios): motorista, data, paradas de coleta e entrega em ordem |
+| `POST /v1/trips/{id}/driver-link` | link do motorista, enviado por WhatsApp; `DELETE` revoga |
+| `/v1/driver/session`, `/v1/driver/trip` | PWA do motorista: troca o código do link por um token de 15 minutos e mostra as paradas |
 
 ### Kubernetes
 
@@ -121,7 +125,7 @@ docs/                     arquitetura, ADRs e contrato de eventos
 
 - [x] Infraestrutura local e CI
 - [x] core-api: empresas, login, cadastros e entregas
-- [ ] Viagens e link do motorista
+- [x] Viagens e link do motorista
 - [ ] PWA do motorista com fila offline
 - [ ] tracking-service e mapa
 - [ ] Outbox e notificações
