@@ -9,16 +9,11 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Optional;
 
 @ApplicationScoped
 public class AuthService {
-
-    static final int MIN_PASSWORD_LENGTH = 8;
-    /** O bcrypt ignora o que passa de 72 bytes: recusamos em vez de truncar em silêncio. */
-    static final int MAX_PASSWORD_BYTES = 72;
 
     @Inject
     CompanyRepository companyRepository;
@@ -35,7 +30,7 @@ public class AuthService {
     /** Cria a empresa e o usuário dono, e já devolve a sessão dele. */
     @Transactional
     public Session signUp(String companyName, String ownerName, String email, String password) {
-        validatePassword(password);
+        PasswordPolicy.validate(password);
         if (userRepository.existsByEmail(email)) {
             throw new EmailAlreadyRegisteredException();
         }
@@ -66,15 +61,6 @@ public class AuthService {
     private Session openSession(User user, Company company) {
         TokenIssuer.IssuedToken token = tokenIssuer.issue(user);
         return new Session(token.token(), token.expiresAt(), user, company);
-    }
-
-    static void validatePassword(String password) {
-        if (password == null || password.length() < MIN_PASSWORD_LENGTH) {
-            throw new InvalidPasswordException("A senha precisa ter ao menos " + MIN_PASSWORD_LENGTH + " caracteres");
-        }
-        if (password.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
-            throw new InvalidPasswordException("A senha pode ter no máximo " + MAX_PASSWORD_BYTES + " bytes");
-        }
     }
 
     public record Session(String token, Instant expiresAt, User user, Company company) {

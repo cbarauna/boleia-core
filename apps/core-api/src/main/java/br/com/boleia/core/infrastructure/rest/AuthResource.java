@@ -1,6 +1,7 @@
 package br.com.boleia.core.infrastructure.rest;
 
 import br.com.boleia.core.application.auth.AuthService;
+import br.com.boleia.core.application.user.UserService;
 import br.com.boleia.core.infrastructure.security.JwtTokenIssuer;
 import io.quarkus.security.Authenticated;
 import jakarta.annotation.security.PermitAll;
@@ -13,6 +14,7 @@ import jakarta.validation.constraints.Size;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
@@ -32,7 +34,22 @@ public class AuthResource {
     AuthService authService;
 
     @Inject
+    UserService userService;
+
+    @Inject
     JsonWebToken jwt;
+
+    /** Troca a própria senha, confirmando a atual. */
+    @PUT
+    @Path("/password")
+    @Authenticated
+    public Response changePassword(@Valid @NotNull ChangePasswordRequest request) {
+        userService.changePassword(UUID.fromString(jwt.getSubject()), request.currentPassword(), request.newPassword());
+        return Response.noContent().build();
+    }
+
+    public record ChangePasswordRequest(@NotNull @Size(max = 200) String currentPassword, @NotNull String newPassword) {
+    }
 
     /** Cadastro público: cria a transportadora e o usuário dono. */
     @POST

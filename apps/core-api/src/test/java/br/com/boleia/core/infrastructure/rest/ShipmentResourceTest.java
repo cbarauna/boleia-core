@@ -1,6 +1,7 @@
 package br.com.boleia.core.infrastructure.rest;
 
 import br.com.boleia.core.support.TestAuth;
+import br.com.boleia.core.support.TestData;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.Test;
@@ -29,7 +30,8 @@ class ShipmentResourceTest {
                   "weightKg": 15.5,
                   "invoiceNumber": "NF-500"
                 }
-                """.formatted(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+                """.formatted(TestData.createCustomer(tokenA, "Embarcador A"),
+                TestData.createPlace(tokenA, "Campinas"), TestData.createPlace(tokenA, "Sorocaba"));
 
         String createdId = given()
                 .auth().oauth2(tokenA)
@@ -92,13 +94,38 @@ class ShipmentResourceTest {
                 .statusCode(404);
     }
 
+    @Test
+    void naoAceitaClienteOuLocalDeOutraEmpresaNemInexistente() {
+        String tokenA = TestAuth.newCompanyToken();
+        String tokenB = TestAuth.newCompanyToken();
+        String clienteDeB = TestData.createCustomer(tokenB, "Cliente da B");
+        String origemA = TestData.createPlace(tokenA, "Campinas");
+        String destinoA = TestData.createPlace(tokenA, "Sorocaba");
+
+        String[][] casos = {
+                {clienteDeB, origemA, destinoA},
+                {TestData.createCustomer(tokenA, "Cliente da A"), TestData.createPlace(tokenB, "Santos"), destinoA},
+                {UUID.randomUUID().toString(), origemA, destinoA},
+        };
+        for (String[] caso : casos) {
+            given()
+                    .auth().oauth2(tokenA)
+                    .contentType(ContentType.JSON)
+                    .body("""
+                            {"customerId":"%s","originPlaceId":"%s","destinationPlaceId":"%s","packages":1,"weightKg":1}
+                            """.formatted(caso[0], caso[1], caso[2]))
+                    .when()
+                    .post("/v1/shipments")
+                    .then()
+                    .statusCode(422);
+        }
+    }
+
     private static String criarEntrega(String token) {
         return given()
                 .auth().oauth2(token)
                 .contentType(ContentType.JSON)
-                .body("""
-                        {"customerId":"%s","originPlaceId":"%s","destinationPlaceId":"%s","packages":1,"weightKg":1}
-                        """.formatted(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()))
+                .body(TestData.shipmentBody(token))
                 .when()
                 .post("/v1/shipments")
                 .then()

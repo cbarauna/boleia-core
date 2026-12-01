@@ -35,6 +35,10 @@ public record User(
         return new User(Ids.newId(), companyId, name, email, passwordHash, role, now);
     }
 
+    public User withPasswordHash(String newHash) {
+        return new User(id, companyId, name, email, newHash, role, createdAt);
+    }
+
     /** E-mail é comparado sem diferenciar maiúsculas: guardamos sempre em minúsculas. */
     public static String normalizeEmail(String email) {
         if (email == null || email.isBlank()) {

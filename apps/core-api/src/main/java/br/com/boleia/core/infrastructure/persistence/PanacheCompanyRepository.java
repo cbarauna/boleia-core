@@ -5,6 +5,7 @@ import br.com.boleia.core.domain.company.CompanyRepository;
 import br.com.boleia.core.domain.company.Plan;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.persistence.LockModeType;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -28,6 +29,12 @@ public class PanacheCompanyRepository implements CompanyRepository {
     @Override
     public Optional<Company> findById(UUID id) {
         return panacheRepo.findByIdOptional(id)
+                .map(e -> new Company(e.id, e.name, Plan.valueOf(e.plan), e.createdAt));
+    }
+
+    @Override
+    public Optional<Company> findByIdForUpdate(UUID id) {
+        return panacheRepo.findByIdOptional(id, LockModeType.PESSIMISTIC_WRITE)
                 .map(e -> new Company(e.id, e.name, Plan.valueOf(e.plan), e.createdAt));
     }
 }

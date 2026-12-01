@@ -91,6 +91,15 @@ curl -s localhost:8080/v1/auth/signup -H 'Content-Type: application/json' \
 curl -s localhost:8080/v1/shipments -H "Authorization: Bearer <accessToken>"
 ```
 
+| Rota | O que faz |
+|---|---|
+| `POST /v1/auth/signup`, `POST /v1/auth/login` | cadastro da empresa e login |
+| `GET /v1/auth/me`, `PUT /v1/auth/password` | usuário logado e troca de senha |
+| `/v1/users` | equipe do escritório (só o dono cria; plano grátis: 2 usuários) |
+| `/v1/customers` | embarcadores e destinatários, com CPF ou CNPJ (inclusive alfanumérico) |
+| `/v1/places` | endereços de coleta e entrega |
+| `/v1/shipments` | entregas, que só aceitam cliente e locais da própria empresa |
+
 ### Kubernetes
 
 Os manifestos do core-api ficam em `deploy/k8s` (Kustomize), com um overlay `local` e um `producao`. Veja [deploy/k8s/README.md](deploy/k8s/README.md).
@@ -110,7 +119,7 @@ docs/                     arquitetura, ADRs e contrato de eventos
 ## Próximos passos
 
 - [x] Infraestrutura local e CI
-- [ ] core-api: empresas, login, cadastros e entregas
+- [x] core-api: empresas, login, cadastros e entregas
 - [ ] Viagens e link do motorista
 - [ ] PWA do motorista com fila offline
 - [ ] tracking-service e mapa

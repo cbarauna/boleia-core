@@ -6,6 +6,9 @@ import br.com.boleia.core.domain.user.UserRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
+import io.quarkus.panache.common.Sort;
+
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -36,6 +39,21 @@ public class PanacheUserRepository implements UserRepository {
     @Override
     public boolean existsByEmail(String email) {
         return panacheRepo.count("email", User.normalizeEmail(email)) > 0;
+    }
+
+    @Override
+    public Optional<User> findById(UUID id) {
+        return panacheRepo.findByIdOptional(id).map(this::toDomain);
+    }
+
+    @Override
+    public List<User> findByCompany(UUID companyId) {
+        return panacheRepo.find("companyId", Sort.by("name"), companyId).list().stream().map(this::toDomain).toList();
+    }
+
+    @Override
+    public long countByCompany(UUID companyId) {
+        return panacheRepo.count("companyId", companyId);
     }
 
     private User toDomain(UserEntity e) {
