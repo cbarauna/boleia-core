@@ -11,6 +11,7 @@ import io.quarkus.panache.common.Parameters;
 import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.persistence.LockModeType;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -63,6 +64,18 @@ public class PanacheTripRepository implements TripRepository {
     @Override
     public Optional<Trip> findById(UUID id) {
         return tripRepo.find("id", id).firstResultOptional().map(this::toDomain);
+    }
+
+    @Override
+    public Optional<Trip> findByIdForUpdate(UUID id) {
+        // Trava com uma consulta só do id: FOR UPDATE junto com a busca das paradas
+        // (join) não é aceito pelo Postgres no lado opcional do join.
+        List<UUID> locked = tripRepo.getEntityManager()
+                .createQuery("select t.id from TripEntity t where t.id = :id", UUID.class)
+                .setParameter("id", id)
+                .setLockMode(LockModeType.PESSIMISTIC_WRITE)
+                .getResultList();
+        return locked.isEmpty() ? Optional.empty() : findById(id);
     }
 
     @Override

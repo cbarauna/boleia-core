@@ -34,8 +34,14 @@ public class PanacheShipmentRepository implements ShipmentRepository {
         entity.invoiceNumber = shipment.getInvoiceNumber();
         entity.status = shipment.getStatus().name();
 
-        entity.events.clear();
+        // O histórico só cresce: acrescenta os eventos novos e mantém os que já estão gravados.
+        // (Recriar a lista com objetos novos de mesmo id quebraria ao atualizar uma entrega existente.)
+        java.util.Set<UUID> saved = new java.util.HashSet<>();
+        entity.events.forEach(ev -> saved.add(ev.id));
         for (ShipmentEvent event : shipment.getEvents()) {
+            if (saved.contains(event.id())) {
+                continue;
+            }
             ShipmentEventEntity ev = new ShipmentEventEntity();
             ev.id = event.id();
             ev.companyId = shipment.getCompanyId().toString();

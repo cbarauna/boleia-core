@@ -4,6 +4,13 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import br.com.boleia.core.application.auth.TokenIssuer;
 import br.com.boleia.core.application.driveraccess.DriverAccessService;
 import br.com.boleia.core.application.driveraccess.DriverTripQuery;
+import br.com.boleia.core.application.driveraction.DriverActionCommand;
+import br.com.boleia.core.application.driveraction.DriverActionResult;
+import br.com.boleia.core.application.driveraction.DriverActionService;
+import br.com.boleia.core.domain.trip.DriverActionType;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.ws.rs.HeaderParam;
 import br.com.boleia.core.domain.user.Role;
 import br.com.boleia.core.infrastructure.security.JwtTokenIssuer;
 import jakarta.annotation.security.PermitAll;
@@ -41,6 +48,9 @@ public class DriverSessionResource {
     DriverTripQuery driverTripQuery;
 
     @Inject
+    DriverActionService driverActionService;
+
+    @Inject
     JsonWebToken jwt;
 
     /** Troca o código do link por um token de 15 minutos. */
@@ -66,6 +76,44 @@ public class DriverSessionResource {
     @RolesAllowed(Role.MOTORISTA_NAME)
     public DriverTripQuery.DriverTripView trip() {
         return driverTripQuery.view(UUID.fromString(claim(JwtTokenIssuer.TRIP_CLAIM)));
+    }
+
+    /**
+     * Registra uma ação do motorista (ADR-007). A Idempotency-Key é um UUID gerado no aparelho:
+     * reenviar a mesma ação devolve a mesma resposta. 200 aplicada, 409 conflito com o estado no
+     * servidor (fale com o operador), 422 ação inválida. As três ficam guardadas.
+     */
+    @POST
+    @Path("/actions")
+    @RolesAllowed(Role.MOTORISTA_NAME)
+    public Response action(@HeaderParam("Idempotency-Key") String idempotencyKey, @Valid @NotNull ActionRequest r) {
+        UUID actionId;
+        try {
+            actionId = UUID.fromString(idempotencyKey == null ? "" : idempotencyKey.strip());
+        } catch (IllegalArgumentException e) {
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity(Map.of("error", "Cabeçalho Idempotency-Key deve ser um UUID")).build();
+        }
+        DriverActionResult result = driverActionService.handle(new DriverActionCommand(
+                actionId,
+                UUID.fromString(claim(JwtTokenIssuer.TRIP_CLAIM)),
+                UUID.fromString(jwt.getSubject()),
+                UUID.fromString(claim(JwtTokenIssuer.LINK_CLAIM)),
+                r.stopId(), r.type(), r.occurredAt(), r.note(), r.receiverName(),
+                r.latitude(), r.longitude(), r.accuracy()));
+        return Response.status(result.httpStatus()).entity(result).build();
+    }
+
+    public record ActionRequest(
+            @NotNull UUID stopId,
+            @NotNull DriverActionType type,
+            Instant occurredAt,
+            @Size(max = 500) String note,
+            @Size(max = 120) String receiverName,
+            @DecimalMin("-90") @DecimalMax("90") Double latitude,
+            @DecimalMin("-180") @DecimalMax("180") Double longitude,
+            @DecimalMin("0") Double accuracy
+    ) {
     }
 
     private String claim(String name) {

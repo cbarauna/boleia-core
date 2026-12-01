@@ -333,6 +333,7 @@ boleia-core/
 | 015 | Chaves estrangeiras compostas com company_id | [015-chaves-estrangeiras-compostas-por-empresa.md](adr/015-chaves-estrangeiras-compostas-por-empresa.md) |
 | 016 | Detalhes do link do motorista (fragmento da URL, hash, troca em duas transações) | [016-link-do-motorista-detalhes.md](adr/016-link-do-motorista-detalhes.md) |
 | 017 | REST com contrato OpenAPI; gRPC e GraphQL quando houver caso de uso | [017-rest-com-openapi-sem-grpc-nem-graphql.md](adr/017-rest-com-openapi-sem-grpc-nem-graphql.md) |
+| 018 | PWA do motorista: ações, fila offline e entrega da PWA | [018-pwa-do-motorista-baixa-e-fila-offline.md](adr/018-pwa-do-motorista-baixa-e-fila-offline.md) |
 
 ## Ordem de construção sugerida
 

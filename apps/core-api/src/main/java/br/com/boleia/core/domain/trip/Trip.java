@@ -14,6 +14,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -128,6 +129,37 @@ public class Trip {
             throw new TripStateException("Ainda há entregas sem baixa nesta viagem: " + pending);
         }
         status = TripStatus.FINALIZADA;
+    }
+
+    public Optional<TripStop> findStop(UUID stopId) {
+        return stops.stream().filter(s -> s.id().equals(stopId)).findFirst();
+    }
+
+    /** Registra o resultado de uma parada pendente (concluída ou com falha). Só com a viagem em andamento. */
+    public void markStop(UUID stopId, StopStatus result) {
+        if (status != TripStatus.EM_ANDAMENTO) {
+            throw new TripStateException("A viagem não está em andamento (atual: " + status + ")");
+        }
+        if (result == StopStatus.PENDENTE) {
+            throw new IllegalArgumentException("Resultado da parada não pode ser PENDENTE");
+        }
+        TripStop stop = findStop(stopId).orElseThrow(() -> new DomainValidationException("Parada não pertence a esta viagem"));
+        if (stop.status() != StopStatus.PENDENTE) {
+            throw new TripStateException("A parada já foi registrada como " + stop.status());
+        }
+        List<TripStop> updated = new ArrayList<>(stops);
+        updated.set(updated.indexOf(stop), new TripStop(stop.id(), stop.shipmentId(), stop.type(), stop.sequence(), result));
+        this.stops = List.copyOf(updated);
+    }
+
+    /** A entrega tem parada de coleta nesta viagem. */
+    public boolean hasPickup(UUID shipmentId) {
+        return stops.stream().anyMatch(s -> s.shipmentId().equals(shipmentId) && s.type() == StopType.COLETA);
+    }
+
+    /** A entrega tem parada de entrega nesta viagem. */
+    public boolean hasDelivery(UUID shipmentId) {
+        return stops.stream().anyMatch(s -> s.shipmentId().equals(shipmentId) && s.type() == StopType.ENTREGA);
     }
 
     /** Entregas com parada de entrega nesta viagem, na ordem da rota. */

@@ -68,4 +68,12 @@ ok "rota protegida aceita o token"
 if api http://127.0.0.1:8080/v1/shipments >/dev/null; then fail "rota protegida aceitou requisição sem token"; fi
 ok "rota protegida recusa requisição sem token"
 
+echo "driver (PWA do motorista)"
+docker compose exec -T driver wget -q -O /dev/null http://127.0.0.1:8080/motorista/ \
+  || fail "PWA do motorista não responde em /motorista/"
+ok "serve a PWA em /motorista/"
+status=$(docker compose exec -T driver sh -c 'wget -S -q -O /dev/null http://127.0.0.1:8080/v1/driver/trip 2>&1 | grep -m1 "HTTP/" | cut -d" " -f4')
+[ "$status" = "401" ] || fail "o nginx não repassa /v1 ao core-api (esperado 401 sem token, veio $status)"
+ok "repassa /v1 ao core-api"
+
 echo "Tudo certo."

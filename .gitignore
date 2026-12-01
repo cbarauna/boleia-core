@@ -24,3 +24,6 @@ dist/
 
 # Segredos do overlay local do Kubernetes
 deploy/k8s/overlays/local/secret.env
+
+# Cache do compilador TypeScript
+*.tsbuildinfo

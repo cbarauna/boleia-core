@@ -12,6 +12,12 @@ public interface TripRepository {
 
     Optional<Trip> findById(UUID id);
 
+    /**
+     * Trava a viagem até o fim da transação (SELECT ... FOR UPDATE) e a carrega.
+     * Serializa as ações do motorista na mesma viagem.
+     */
+    Optional<Trip> findByIdForUpdate(UUID id);
+
     /** Viagens por data (opcional) e status (opcional), da mais recente para a mais antiga. */
     List<Trip> search(LocalDate date, TripStatus status, int page, int size);
 

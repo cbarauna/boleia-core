@@ -21,6 +21,38 @@ tags:
   description: "Romaneios: motorista, data, paradas e link do motorista"
 components:
   schemas:
+    ActionRequest:
+      type: object
+      required:
+      - stopId
+      - type
+      properties:
+        stopId:
+          $ref: "#/components/schemas/UUID"
+        type:
+          $ref: "#/components/schemas/DriverActionType"
+        occurredAt:
+          $ref: "#/components/schemas/Instant"
+        note:
+          type: string
+          maxLength: 500
+        receiverName:
+          type: string
+          maxLength: 120
+        latitude:
+          type: number
+          format: double
+          maximum: 90
+          minimum: -90
+        longitude:
+          type: number
+          format: double
+          maximum: 180
+          minimum: -180
+        accuracy:
+          type: number
+          format: double
+          minimum: 0
     ChangePasswordRequest:
       type: object
       required:
@@ -109,6 +141,12 @@ components:
           type: string
         phone:
           type: string
+    DriverActionType:
+      type: string
+      enum:
+      - INICIAR
+      - CONCLUIR
+      - OCORRENCIA
     DriverRequest:
       type: object
       required:
@@ -671,6 +709,37 @@ paths:
       - jwt:
         - DONO
         - OPERADOR
+  /v1/driver/actions:
+    post:
+      tags:
+      - Motorista (PWA)
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActionRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+        "400":
+          description: Bad Request
+      summary: Action
+      security:
+      - jwt:
+        - MOTORISTA
   /v1/driver/session:
     post:
       tags:

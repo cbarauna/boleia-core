@@ -45,7 +45,7 @@ public class DriverAccessService {
     ZoneId zone;
 
     /** Endereço da PWA do motorista; o código vai no fragmento (#), que o navegador não envia a servidores. */
-    @ConfigProperty(name = "boleia.driver-app.url", defaultValue = "http://localhost:5173/motorista")
+    @ConfigProperty(name = "boleia.driver-app.url", defaultValue = "http://localhost:5173/motorista/")
     String driverAppUrl;
 
     /** Gera um link novo para a viagem. O código só aparece nesta resposta. */

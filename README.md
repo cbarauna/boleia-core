@@ -1,6 +1,7 @@
 # Boleia
 
 [![core-api](https://github.com/cbarauna/boleia-core/actions/workflows/core-api.yml/badge.svg)](https://github.com/cbarauna/boleia-core/actions/workflows/core-api.yml)
+[![driver](https://github.com/cbarauna/boleia-core/actions/workflows/driver.yml/badge.svg)](https://github.com/cbarauna/boleia-core/actions/workflows/driver.yml)
 [![infra](https://github.com/cbarauna/boleia-core/actions/workflows/infra.yml/badge.svg)](https://github.com/cbarauna/boleia-core/actions/workflows/infra.yml)
 [![Licença: AGPL-3.0](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-blue.svg)](LICENSE)
 
@@ -81,6 +82,7 @@ docker compose up -d --wait
 | RabbitMQ (painel) | http://localhost:15672 |
 | S3 | http://localhost:8333 |
 | core-api | http://localhost:8080 (health em `/q/health`, documentação em `/q/swagger-ui`) |
+| PWA do motorista | http://localhost:5173/motorista/ (abra pelo link gerado em `POST /v1/trips/{id}/driver-link`) |
 
 Para derrubar tudo e apagar os dados: `docker compose down -v`.
 
@@ -106,6 +108,7 @@ O contrato completo está em [docs/api/openapi.yaml](docs/api/openapi.yaml) e na
 | `/v1/trips` | viagens (romaneios): motorista, data, paradas de coleta e entrega em ordem |
 | `POST /v1/trips/{id}/driver-link` | link do motorista, enviado por WhatsApp; `DELETE` revoga |
 | `/v1/driver/session`, `/v1/driver/trip` | PWA do motorista: troca o código do link por um token de 15 minutos e mostra as paradas |
+| `POST /v1/driver/actions` | ações do motorista (chegou, coletou ou entregou, ocorrência), com `Idempotency-Key` |
 
 ### Kubernetes
 
@@ -128,7 +131,8 @@ docs/                     arquitetura, ADRs e contrato de eventos
 - [x] Infraestrutura local e CI
 - [x] core-api: empresas, login, cadastros e entregas
 - [x] Viagens e link do motorista
-- [ ] PWA do motorista com fila offline
+- [x] PWA do motorista com fila offline
+- [ ] Foto do canhoto e assinatura (upload direto ao S3)
 - [ ] tracking-service e mapa
 - [ ] Outbox e notificações
 - [ ] Rastreio público

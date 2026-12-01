@@ -1,0 +1,39 @@
+name: driver
+
+# PWA do motorista: tipos, testes da fila offline e build (com o service worker).
+on:
+  push:
+    branches: [main]
+    paths: ["apps/driver/**", ".github/workflows/driver.yml"]
+  pull_request:
+    paths: ["apps/driver/**", ".github/workflows/driver.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/driver
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/driver/package-lock.json
+
+      - run: npm ci --no-fund
+
+      - name: Auditoria de dependências (falha em severidade alta)
+        run: npm audit --audit-level=high
+
+      - name: Testes (fila offline, token, tela)
+        run: npm test
+
+      - name: Tipos e build
+        run: npm run build

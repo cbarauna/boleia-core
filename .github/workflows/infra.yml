@@ -6,9 +6,9 @@ name: infra
 on:
   push:
     branches: [main]
-    paths: ["deploy/**", "apps/core-api/**", ".github/workflows/infra.yml"]
+    paths: ["deploy/**", "apps/core-api/**", "apps/driver/**", ".github/workflows/infra.yml"]
   pull_request:
-    paths: ["deploy/**", "apps/core-api/**", ".github/workflows/infra.yml"]
+    paths: ["deploy/**", "apps/core-api/**", "apps/driver/**", ".github/workflows/infra.yml"]
 
 permissions:
   contents: read
