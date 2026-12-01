@@ -1,5 +1,8 @@
 # Boleia
 
+[![infra](https://github.com/cbarauna/boleia-core/actions/workflows/infra.yml/badge.svg)](https://github.com/cbarauna/boleia-core/actions/workflows/infra.yml)
+[![Licença: AGPL-3.0](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-blue.svg)](LICENSE)
+
 **Ajuda pequenas transportadoras a acompanhar cada entrega do embarque ao canhoto assinado, sem depender de ligação para o motorista nem de planilha.**
 
 > 🚧 Em construção. Este é o núcleo *open source* do Boleia. Acompanhe o progresso pelos commits e pelas [decisões técnicas](docs/adr/).
