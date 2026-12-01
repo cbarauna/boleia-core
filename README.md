@@ -27,7 +27,7 @@ Em transportadoras pequenas, o acompanhamento das entregas acontece por WhatsApp
 - [ ] Entregas com prazo previsto e histórico de status
 - [ ] Viagens (romaneio) com paradas de coleta e entrega
 - [ ] Página do motorista por link, sem criar conta, funcionando offline
-- [ ] Canhoto digital: foto e assinatura
+- [x] Canhoto digital: foto e assinatura
 - [ ] Página pública de rastreio por código
 - [ ] E-mail ao embarcador com o comprovante
 - [ ] Painel do operador com mapa das últimas posições
@@ -109,6 +109,8 @@ O contrato completo está em [docs/api/openapi.yaml](docs/api/openapi.yaml) e na
 | `POST /v1/trips/{id}/driver-link` | link do motorista, enviado por WhatsApp; `DELETE` revoga |
 | `/v1/driver/session`, `/v1/driver/trip` | PWA do motorista: troca o código do link por um token de 15 minutos e mostra as paradas |
 | `POST /v1/driver/actions` | ações do motorista (chegou, coletou ou entregou, ocorrência), com `Idempotency-Key` |
+| `POST /v1/driver/proofs` | foto do canhoto ou assinatura: URL assinada para enviar direto ao bucket; depois `/proofs/{id}/complete` |
+| `GET /v1/shipments/{id}/proofs` | comprovantes da entrega para o escritório, com links de 5 minutos |
 
 ### Kubernetes
 
@@ -132,7 +134,7 @@ docs/                     arquitetura, ADRs e contrato de eventos
 - [x] core-api: empresas, login, cadastros e entregas
 - [x] Viagens e link do motorista
 - [x] PWA do motorista com fila offline
-- [ ] Foto do canhoto e assinatura (upload direto ao S3)
+- [x] Foto do canhoto e assinatura (upload direto ao S3)
 - [ ] tracking-service e mapa
 - [ ] Outbox e notificações
 - [ ] Rastreio público

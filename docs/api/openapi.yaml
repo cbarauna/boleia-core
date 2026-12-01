@@ -297,6 +297,83 @@ components:
         longitude:
           type: number
           format: double
+    PresignedRequest:
+      type: object
+      properties:
+        url:
+          type: string
+          format: uri
+        method:
+          type: string
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+        expiresAt:
+          $ref: "#/components/schemas/Instant"
+    ProofKind:
+      type: string
+      enum:
+      - FOTO
+      - ASSINATURA
+    ProofRequest:
+      type: object
+      required:
+      - id
+      - stopId
+      - kind
+      - contentType
+      properties:
+        id:
+          $ref: "#/components/schemas/UUID"
+        stopId:
+          $ref: "#/components/schemas/UUID"
+        kind:
+          $ref: "#/components/schemas/ProofKind"
+        contentType:
+          type: string
+          pattern: \S
+          maxLength: 32
+        sizeBytes:
+          type: integer
+          format: int64
+          exclusiveMinimum: 0
+        capturedAt:
+          $ref: "#/components/schemas/Instant"
+    ProofResponse:
+      type: object
+      properties:
+        id:
+          $ref: "#/components/schemas/UUID"
+        status:
+          type: string
+        uploadedAt:
+          $ref: "#/components/schemas/Instant"
+    ProofStatus:
+      type: string
+      enum:
+      - PENDENTE
+      - ENVIADO
+    ProofView:
+      type: object
+      properties:
+        id:
+          $ref: "#/components/schemas/UUID"
+        stopId:
+          $ref: "#/components/schemas/UUID"
+        kind:
+          $ref: "#/components/schemas/ProofKind"
+        contentType:
+          type: string
+        sizeBytes:
+          type: integer
+          format: int64
+        capturedAt:
+          $ref: "#/components/schemas/Instant"
+        uploadedAt:
+          $ref: "#/components/schemas/Instant"
+        download:
+          $ref: "#/components/schemas/PresignedRequest"
     Role:
       type: string
       enum:
@@ -447,6 +524,15 @@ components:
       type: string
       format: uuid
       pattern: "[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}"
+    UploadTicket:
+      type: object
+      properties:
+        proofId:
+          $ref: "#/components/schemas/UUID"
+        status:
+          $ref: "#/components/schemas/ProofStatus"
+        upload:
+          $ref: "#/components/schemas/PresignedRequest"
     UserResponse:
       type: object
       properties:
@@ -737,6 +823,58 @@ paths:
         "400":
           description: Bad Request
       summary: Action
+      security:
+      - jwt:
+        - MOTORISTA
+  /v1/driver/proofs:
+    post:
+      tags:
+      - Motorista (PWA)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProofRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadTicket"
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+        "400":
+          description: Bad Request
+      summary: Request Proof Upload
+      security:
+      - jwt:
+        - MOTORISTA
+  /v1/driver/proofs/{id}/complete:
+    post:
+      tags:
+      - Motorista (PWA)
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProofResponse"
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      summary: Complete Proof
       security:
       - jwt:
         - MOTORISTA
@@ -1119,6 +1257,34 @@ paths:
         "403":
           description: Not Allowed
       summary: Find By Id
+      security:
+      - jwt:
+        - DONO
+        - OPERADOR
+  /v1/shipments/{id}/proofs:
+    get:
+      tags:
+      - Entregas
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProofView"
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      summary: Proofs
       security:
       - jwt:
         - DONO

@@ -1,6 +1,7 @@
 package br.com.boleia.core.infrastructure.rest;
 
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import br.com.boleia.core.application.proof.DeliveryProofService;
 import br.com.boleia.core.application.shipment.ShipmentService;
 import br.com.boleia.core.domain.shipment.Shipment;
 import br.com.boleia.core.domain.user.Role;
@@ -34,6 +35,9 @@ public class ShipmentResource {
     ShipmentService shipmentService;
 
     @Inject
+    DeliveryProofService proofService;
+
+    @Inject
     JsonWebToken jwt;
 
     @POST
@@ -63,6 +67,16 @@ public class ShipmentResource {
         return shipmentService.findById(id)
                 .map(s -> Response.ok(ShipmentResponse.from(s)).build())
                 .orElseGet(() -> Response.status(Response.Status.NOT_FOUND).build());
+    }
+
+    /**
+     * Comprovantes confirmados da entrega (fotos do canhoto e assinaturas), na ordem em que foram
+     * tirados. Cada um traz um link de download válido por 5 minutos: peça a lista de novo para renovar.
+     */
+    @GET
+    @Path("/{id}/proofs")
+    public List<DeliveryProofService.ProofView> proofs(@PathParam("id") UUID id) {
+        return proofService.listForShipment(id);
     }
 
     public record CreateShipmentRequest(

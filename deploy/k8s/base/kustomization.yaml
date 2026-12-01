@@ -16,7 +16,7 @@ resources:
 
 # Configuração não sensível do core-api. Gerada com sufixo de hash: mudar um valor
 # troca o nome do ConfigMap e o Deployment reinicia os pods sozinho.
-# Senha do banco e chaves do JWT vêm do Secret core-api-secrets, criado fora do Git.
+# Senha do banco, chaves do JWT e do S3 vêm do Secret core-api-secrets, criado fora do Git.
 configMapGenerator:
   - name: core-api-config
     options:
@@ -31,3 +31,7 @@ configMapGenerator:
       - LOG_LEVEL=INFO
       # Menor que o terminationGracePeriodSeconds (30s) menos o preStop (5s).
       - SHUTDOWN_TIMEOUT=20s
+      # Bucket privado dos comprovantes (ADR-009). Endereços nos overlays.
+      - PROOFS_BUCKET=boleia-proofs
+      - S3_REGION=us-east-1
+      - S3_PATH_STYLE=true

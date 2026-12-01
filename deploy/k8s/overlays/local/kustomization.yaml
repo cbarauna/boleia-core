@@ -25,6 +25,9 @@ configMapGenerator:
       # Postgres do compose, publicado na porta 5432 do host.
       - POSTGRES_HOST=host.docker.internal
       - LOG_LEVEL=DEBUG
+      # SeaweedFS do compose: o pod fala pelo host; o navegador, por localhost.
+      - S3_ENDPOINT=http://host.docker.internal:8333
+      - S3_PUBLIC_ENDPOINT=http://localhost:8333
 
 # Arquivo fora do Git (.gitignore). O kustomize falha se ele não existir.
 secretGenerator:

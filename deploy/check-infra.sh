@@ -48,6 +48,17 @@ echo "S3 (SeaweedFS)"
 docker compose run --rm -T --no-deps --entrypoint aws s3-setup s3api head-bucket --endpoint-url http://s3:8333 --bucket "$PROOFS_BUCKET" >/dev/null \
   2>&1 || fail "bucket ${PROOFS_BUCKET} não existe"
 ok "bucket ${PROOFS_BUCKET} existe"
+# A PWA envia as fotos direto ao bucket (ADR-019): o CORS libera só a origem da PWA.
+s3="http://localhost:${S3_PORT:-8333}/${PROOFS_BUCKET}/check.jpg"
+preflight() { curl -s -o /dev/null -D - -X OPTIONS "$s3" -H "Origin: $1" -H 'Access-Control-Request-Method: PUT' \
+  -H 'Access-Control-Request-Headers: content-type' | tr -d '\r' | grep -i '^access-control-allow-origin:' || true; }
+[ -n "$(preflight "http://localhost:${DRIVER_PORT:-5173}")" ] || fail "CORS do bucket não libera a PWA do motorista"
+ok "CORS libera o envio a partir da PWA"
+[ -z "$(preflight "https://outro-site.exemplo")" ] || fail "CORS do bucket libera qualquer origem"
+ok "CORS recusa outras origens"
+anon=$(curl -s -o /dev/null -w '%{http_code}' -X PUT --data 'x' "$s3")
+[ "$anon" = "403" ] || fail "bucket aceitou envio sem assinatura (HTTP $anon)"
+ok "bucket privado: recusa envio sem URL assinada"
 
 echo "core-api"
 docker compose exec -T core-api wget -q -O /dev/null http://127.0.0.1:8080/q/health/ready \

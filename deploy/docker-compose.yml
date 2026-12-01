@@ -65,7 +65,9 @@ services:
       timeout: 5s
       retries: 24
 
-  # Cria o bucket de comprovantes uma única vez (privado por padrão).
+  # Cria o bucket de comprovantes (privado: só a identidade boleia acessa) e aplica o CORS.
+  # O celular envia a foto direto ao bucket por URL assinada (ADR-009): o navegador só deixa
+  # o PUT de outra origem se o bucket liberar a origem da PWA. Roda a cada "up" (idempotente).
   s3-setup:
     image: amazon/aws-cli:2.27.50
     depends_on:
@@ -76,10 +78,14 @@ services:
       AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY}
       AWS_DEFAULT_REGION: us-east-1
       PROOFS_BUCKET: ${PROOFS_BUCKET:-boleia-proofs}
+      PROOFS_CORS_ORIGIN: http://localhost:${DRIVER_PORT:-5173}
     entrypoint: >
       /bin/sh -c '
+      set -e;
       aws --endpoint-url http://s3:8333 s3api head-bucket --bucket "$$PROOFS_BUCKET" 2>/dev/null ||
-      aws --endpoint-url http://s3:8333 s3api create-bucket --bucket "$$PROOFS_BUCKET"
+      aws --endpoint-url http://s3:8333 s3api create-bucket --bucket "$$PROOFS_BUCKET";
+      aws --endpoint-url http://s3:8333 s3api put-bucket-cors --bucket "$$PROOFS_BUCKET" --cors-configuration
+      "{\"CORSRules\":[{\"AllowedOrigins\":[\"$$PROOFS_CORS_ORIGIN\"],\"AllowedMethods\":[\"PUT\",\"GET\"],\"AllowedHeaders\":[\"content-type\"],\"MaxAgeSeconds\":3600}]}"
       '
     restart: "no"
 
@@ -91,6 +97,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      s3-setup:
+        condition: service_completed_successfully
     environment:
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432
@@ -100,6 +108,13 @@ services:
       JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?rode ./gen-jwt-keys.sh para gerar as chaves JWT}
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?rode ./gen-jwt-keys.sh para gerar as chaves JWT}
       DRIVER_APP_URL: http://localhost:${DRIVER_PORT:-5173}/motorista/
+      # Comprovantes: o core-api fala com o bucket pela rede interna; as URLs assinadas usam o
+      # endereço que o navegador alcança (no celular de verdade, troque por um endereço da rede).
+      S3_ENDPOINT: http://s3:8333
+      S3_PUBLIC_ENDPOINT: http://localhost:${S3_PORT:-8333}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      PROOFS_BUCKET: ${PROOFS_BUCKET:-boleia-proofs}
     ports:
       - "${CORE_API_PORT:-8080}:8080"
     healthcheck:
@@ -118,6 +133,9 @@ services:
     depends_on:
       core-api:
         condition: service_healthy
+    environment:
+      # Liberado no CSP (connect-src): a PWA envia as fotos direto ao bucket.
+      PROOFS_ORIGIN: http://localhost:${S3_PORT:-8333}
     ports:
       - "${DRIVER_PORT:-5173}:8080"
     healthcheck:

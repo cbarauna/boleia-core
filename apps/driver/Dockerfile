@@ -15,9 +15,13 @@ LABEL org.opencontainers.image.title="boleia-driver" \
       org.opencontainers.image.licenses="AGPL-3.0-only" \
       org.opencontainers.image.source="https://github.com/cbarauna/boleia-core"
 # NGINX_ENTRYPOINT_LOCAL_RESOLVERS: a imagem preenche NGINX_LOCAL_RESOLVERS com o DNS do container.
+# PROOFS_ORIGIN: endereço do bucket de comprovantes, liberado no CSP (connect-src).
 ENV CORE_API_URL=http://core-api:8080 \
+    PROOFS_ORIGIN="" \
     NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
-COPY nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
+# Os dois são modelos: a imagem troca as variáveis e grava em /etc/nginx/conf.d.
+# security-headers.inc não termina em .conf: só entra onde o default.conf inclui.
+COPY nginx/security-headers.inc.template /etc/nginx/templates/security-headers.inc.template
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html/motorista
 EXPOSE 8080

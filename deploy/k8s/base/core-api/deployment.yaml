@@ -46,7 +46,7 @@ spec:
           envFrom:
             - configMapRef:
                 name: core-api-config
-          # Segredos (senha do banco e chaves do JWT) vêm do Secret core-api-secrets, criado fora do Git.
+          # Segredos (senha do banco, chaves do JWT e do S3) vêm do Secret core-api-secrets, criado fora do Git.
           env:
             - name: CORE_DB_PASSWORD
               valueFrom:
@@ -63,6 +63,16 @@ spec:
                 secretKeyRef:
                   name: core-api-secrets
                   key: JWT_PUBLIC_KEY
+            - name: S3_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: core-api-secrets
+                  key: S3_ACCESS_KEY
+            - name: S3_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: core-api-secrets
+                  key: S3_SECRET_KEY
           resources:
             # A JVM usa até 75% do limite de memória como heap (MaxRAMPercentage no Dockerfile).
             requests:

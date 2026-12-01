@@ -2,6 +2,7 @@
 
 - **Status:** Aceita
 - **Data:** 2026-11-27
+- **Detalhada por:** ADR-019 (o comprovante vai depois da ação, como recurso próprio, e não junto dela)
 
 ## Contexto
 

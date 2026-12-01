@@ -3,7 +3,8 @@
 #   1. Publique a imagem no GHCR e ajuste a tag.
 #   2. Ajuste POSTGRES_HOST para o banco gerenciado.
 #   3. Crie o Secret fora do Git (ou via External Secrets / Sealed Secrets), com a senha
-#      do banco e as chaves do JWT geradas por deploy/gen-jwt-keys.sh num arquivo à parte:
+#      do banco, as chaves do JWT geradas por deploy/gen-jwt-keys.sh e as chaves do bucket
+#      (S3_ACCESS_KEY e S3_SECRET_KEY, só com acesso ao bucket de comprovantes) num arquivo à parte:
 #      kubectl -n boleia create secret generic core-api-secrets --from-env-file=core-api-secrets.env
 #   4. Exponha o Service core-api com o Ingress ou Gateway do provedor.
 # Aplicar: kubectl apply -k overlays/producao
@@ -27,6 +28,11 @@ configMapGenerator:
     behavior: merge
     literals:
       - POSTGRES_HOST=postgres.exemplo.internal
+      # Cloudflare R2 (ou outro S3): o mesmo endereço por dentro e nas URLs assinadas.
+      # No bucket, libere o CORS (PUT e GET) só para a origem da PWA do motorista.
+      - S3_ENDPOINT=https://exemplo-conta.r2.cloudflarestorage.com
+      - S3_PUBLIC_ENDPOINT=https://exemplo-conta.r2.cloudflarestorage.com
+      - S3_REGION=auto
 
 patches:
   # Quem decide o número de réplicas é o HPA; sem isso, cada apply voltaria para 1.

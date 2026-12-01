@@ -21,6 +21,9 @@ function fakeApi(overrides: Partial<Api> = {}): Api & { sent: string[] } {
       sent.push(a.actionId);
       return { status: 200, body: { outcome: 'APLICADA' } };
     }),
+    requestProofUpload: vi.fn(),
+    uploadToBucket: vi.fn(),
+    completeProof: vi.fn(),
     ...overrides,
   };
 }

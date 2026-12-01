@@ -58,7 +58,7 @@ A primeira versão da PWA do motorista (passo 4 do roadmap) exigiu decisões que
 - O operador vê a viagem em andamento a partir do primeiro toque do motorista.
 - Com o app fechado no iOS, nada é enviado até ele ser aberto de novo. O contador de pendências e o aviso de "não apague o app" mitigam isso.
 - Pendências desta etapa:
-  - foto do canhoto e assinatura, com upload direto ao S3 (ADR-009);
+  - foto do canhoto e assinatura, com upload direto ao S3 (ADR-009; feito no ADR-019);
   - envio das posições ao tracking-service (passo 5);
   - pedido de instalação na tela inicial no iOS (ADR-007, item 5);
   - manifestos Kubernetes da PWA.

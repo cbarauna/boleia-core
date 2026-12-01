@@ -58,3 +58,41 @@ export interface PendingAction {
   message?: string;
   createdAt: number;
 }
+
+export type ProofKind = 'FOTO' | 'ASSINATURA';
+
+/**
+ * Comprovante guardado no aparelho até o servidor confirmar (ADR-019): a foto do canhoto
+ * (JPEG reduzido) ou a assinatura (PNG). Vai depois das ações, direto ao bucket.
+ */
+export interface PendingProof {
+  /** UUID gerado no aparelho; pedir a URL de novo com ele não cria outro comprovante. */
+  id: string;
+  stopId: string;
+  kind: ProofKind;
+  contentType: string;
+  /** Bytes do arquivo (ArrayBuffer: Blob no IndexedDB tem falhas em Safari antigo). */
+  data: ArrayBuffer;
+  sizeBytes: number;
+  /** Quando foi tirada, em ISO 8601 (relógio do aparelho). */
+  capturedAt: string;
+  /** pendente: aguardando envio; recusada: o servidor recusou e o motorista precisa ver. */
+  state: 'pendente' | 'recusada';
+  message?: string;
+  /** Envios que chegaram ao bucket mas não foram confirmados; desiste depois de alguns. */
+  attempts: number;
+  createdAt: number;
+}
+
+export interface PresignedRequest {
+  url: string;
+  method: string;
+  headers: Record<string, string>;
+  expiresAt: string;
+}
+
+export interface UploadTicket {
+  proofId: string;
+  status: 'PENDENTE' | 'ENVIADO';
+  upload: PresignedRequest | null;
+}

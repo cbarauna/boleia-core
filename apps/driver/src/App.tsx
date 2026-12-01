@@ -2,9 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { HttpError, httpApi } from './api';
 import { getKv, setKv } from './db';
 import { currentPosition } from './geo';
+import { ProofCapture, type CapturedProofs } from './ProofCapture';
+import { addProof, dismissProof, listProofs, sentCounts, syncProofs } from './proofs';
 import { dismiss, enqueue, listActions, sync } from './queue';
 import { AccessRevoked, captureCodeFromUrl, getToken, hasCode } from './session';
-import type { ActionType, PendingAction, Trip } from './types';
+import type { ActionType, PendingAction, PendingProof, Trip } from './types';
 import { applyPending, nextStop, type StopView } from './view';
 
 type Screen = 'carregando' | 'sem-link' | 'revogado' | 'viagem';
@@ -28,10 +30,20 @@ export function App() {
   const [online, setOnline] = useState(navigator.onLine);
   const [lgpdOk, setLgpdOk] = useState(true);
   const [busyStop, setBusyStop] = useState<string>();
+  const [proofs, setProofs] = useState<PendingProof[]>([]);
+  const [sent, setSent] = useState<Record<string, number>>({});
 
-  const refreshLocal = useCallback(async () => setActions(await listActions()), []);
+  const refreshLocal = useCallback(async () => {
+    setActions(await listActions());
+    setProofs(await listProofs());
+    setSent(await sentCounts());
+  }, []);
 
-  /** Envia a fila e, se der, busca a viagem atualizada no servidor. */
+  /**
+   * Envia a fila de ações, busca a viagem atualizada e só então envia os comprovantes.
+   * As ações vão primeiro: são poucos bytes e o escritório já vê a baixa. As fotos vão depois e
+   * não seguram a tela: se o bucket não responder, elas esperam e a viagem já aparece atualizada.
+   */
   const syncNow = useCallback(async () => {
     const report = await sync(httpApi);
     await refreshLocal();
@@ -53,7 +65,11 @@ export function App() {
       if (e instanceof AccessRevoked) setScreen('revogado');
       else if (e instanceof HttpError && e.status === 403) setScreen('revogado');
       else setOnline(false);
+      return;
     }
+    const proofReport = await syncProofs(httpApi);
+    await refreshLocal();
+    if (proofReport.stoppedBy === 'revoked') setScreen('revogado');
   }, [refreshLocal]);
 
   // Abertura: guarda o código da URL, mostra a viagem guardada no aparelho e sincroniza.
@@ -74,6 +90,18 @@ export function App() {
       await syncNow();
     })();
   }, [refreshLocal, syncNow]);
+
+  // Link de outra viagem aberto com o app já aberto: o navegador só troca o #fragmento, sem
+  // recarregar. Guarda o código novo e recarrega para começar do zero com a viagem nova.
+  useEffect(() => {
+    const onHashChange = () => {
+      if (window.location.hash.length > 1) {
+        void captureCodeFromUrl(window.location, window.history).then(() => window.location.reload());
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
   // Sincroniza quando o sinal volta, quando o app volta para a frente e a cada 30 s.
   // (O iOS não tem Background Sync: com o app fechado, nada é enviado. ADR-007.)
@@ -96,11 +124,17 @@ export function App() {
     };
   }, [syncNow]);
 
-  const register = async (stop: StopView, type: ActionType, extra: { note?: string; receiverName?: string } = {}) => {
+  const register = async (
+    stop: StopView,
+    type: ActionType,
+    extra: { note?: string; receiverName?: string } = {},
+    captured: CapturedProofs = { photos: [] },
+  ) => {
     setBusyStop(stop.id);
     try {
       const position = await currentPosition();
       await enqueue({ stopId: stop.id, type, ...extra, ...position });
+      await saveProofs(stop.id, captured);
       await refreshLocal();
     } finally {
       setBusyStop(undefined);
@@ -108,9 +142,18 @@ export function App() {
     void syncNow();
   };
 
+  /** Comprovante tirado depois da baixa (o canhoto voltou assinado mais tarde, por exemplo). */
+  const attach = async (stop: StopView, captured: CapturedProofs) => {
+    await saveProofs(stop.id, captured);
+    await refreshLocal();
+    void syncNow();
+  };
+
   const stops = useMemo(() => (trip ? applyPending(trip, actions) : []), [trip, actions]);
   const waiting = actions.filter((a) => a.state === 'pendente').length;
   const refused = actions.filter((a) => a.state !== 'pendente');
+  const waitingProofs = proofs.filter((p) => p.state === 'pendente');
+  const refusedProofs = proofs.filter((p) => p.state === 'recusada');
   const next = nextStop(stops);
 
   if (screen === 'carregando') return <Centered title="Abrindo a viagem..." />;
@@ -123,6 +166,8 @@ export function App() {
         text={
           waiting > 0
             ? `Há ${waiting} registro(s) guardado(s) neste celular. Não apague o app e fale com o operador.`
+            : waitingProofs.length > 0
+            ? `Há ${waitingProofs.length} foto(s) ou assinatura(s) guardada(s) neste celular. Não apague o app e fale com o operador.`
             : 'A viagem terminou ou o link foi trocado. Fale com o operador.'
         }
       />
@@ -148,11 +193,9 @@ export function App() {
         <span className={`pill ${online ? 'ok' : 'off'}`}>{online ? 'Com sinal' : 'Sem sinal'}</span>
       </header>
 
-      <div className={`sync ${waiting ? 'waiting' : ''}`} role="status">
-        {waiting
-          ? `${waiting} registro(s) guardado(s) no celular, aguardando sinal`
-          : 'Tudo enviado'}
-        {waiting > 0 && online && (
+      <div className={`sync ${waiting || waitingProofs.length ? 'waiting' : ''}`} role="status">
+        {pendingText(waiting, waitingProofs.length)}
+        {(waiting > 0 || waitingProofs.length > 0) && online && (
           <button className="link" onClick={() => void syncNow()}>
             Enviar agora
           </button>
@@ -168,6 +211,15 @@ export function App() {
         </div>
       ))}
 
+      {refusedProofs.map((p) => (
+        <div key={p.id} className="alert" role="alert">
+          <strong>{p.kind === 'FOTO' ? 'Foto' : 'Assinatura'} não enviada:</strong> {p.message}
+          <button className="link" onClick={() => void dismissProof(p.id).then(refreshLocal)}>
+            Descartar
+          </button>
+        </div>
+      ))}
+
       {trip?.status === 'FINALIZADA' && <div className="done">Viagem finalizada. Obrigado!</div>}
 
       <ol className="stops">
@@ -178,7 +230,10 @@ export function App() {
             highlighted={stop.id === next?.id}
             busy={busyStop === stop.id}
             locked={trip?.status === 'FINALIZADA'}
+            proofsWaiting={waitingProofs.filter((p) => p.stopId === stop.id).length}
+            proofsSent={sent[stop.id] ?? 0}
             onAction={register}
+            onAttach={attach}
           />
         ))}
       </ol>
@@ -191,10 +246,24 @@ function StopCard(props: {
   highlighted: boolean;
   busy: boolean;
   locked: boolean;
-  onAction: (stop: StopView, type: ActionType, extra?: { note?: string; receiverName?: string }) => Promise<void>;
+  proofsWaiting: number;
+  proofsSent: number;
+  onAction: (
+    stop: StopView,
+    type: ActionType,
+    extra?: { note?: string; receiverName?: string },
+    captured?: CapturedProofs,
+  ) => Promise<void>;
+  onAttach: (stop: StopView, captured: CapturedProofs) => Promise<void>;
 }) {
-  const { stop, highlighted, busy, locked, onAction } = props;
-  const [mode, setMode] = useState<'idle' | 'concluir' | 'ocorrencia'>('idle');
+  const { stop, highlighted, busy, locked, proofsWaiting, proofsSent, onAction, onAttach } = props;
+  const [mode, setMode] = useState<'idle' | 'concluir' | 'ocorrencia' | 'anexar'>('idle');
+  const [captured, setCaptured] = useState<CapturedProofs>({ photos: [] });
+  const hasCaptured = captured.photos.length > 0 || captured.signature !== undefined;
+  const closeForm = () => {
+    setMode('idle');
+    setCaptured({ photos: [] });
+  };
   const [receiver, setReceiver] = useState('');
   const [reason, setReason] = useState(OCCURRENCE_REASONS[0]);
   const [detail, setDetail] = useState('');
@@ -220,6 +289,39 @@ function StopCard(props: {
         </a>
       </p>
 
+      {(proofsSent > 0 || proofsWaiting > 0) && (
+        <p className={`proof-note ${proofsWaiting ? 'waiting' : ''}`}>
+          {proofsSent > 0 && `${proofsSent} comprovante(s) enviado(s)`}
+          {proofsSent > 0 && proofsWaiting > 0 && ' · '}
+          {proofsWaiting > 0 && `${proofsWaiting} aguardando sinal`}
+        </p>
+      )}
+
+      {stop.status === 'CONCLUIDA' && !locked && mode === 'idle' && (
+        <button className="link" onClick={() => setMode('anexar')}>
+          Anexar foto{isPickup ? '' : ' ou assinatura'}
+        </button>
+      )}
+
+      {mode === 'anexar' && (
+        <form
+          className="form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void onAttach(stop, captured);
+            closeForm();
+          }}
+        >
+          <ProofCapture value={captured} onChange={setCaptured} withSignature={!isPickup} />
+          <button className="primary" type="submit" disabled={!hasCaptured}>
+            Guardar comprovante
+          </button>
+          <button className="link" type="button" onClick={closeForm}>
+            Voltar
+          </button>
+        </form>
+      )}
+
       {pending && mode === 'idle' && (
         <div className="actions">
           <button className="primary" disabled={busy} onClick={() => setMode('concluir')}>
@@ -239,8 +341,8 @@ function StopCard(props: {
           className="form"
           onSubmit={(e) => {
             e.preventDefault();
-            void onAction(stop, 'CONCLUIR', isPickup ? {} : { receiverName: receiver.trim() || undefined });
-            setMode('idle');
+            void onAction(stop, 'CONCLUIR', isPickup ? {} : { receiverName: receiver.trim() || undefined }, captured);
+            closeForm();
           }}
         >
           {!isPickup && (
@@ -249,10 +351,11 @@ function StopCard(props: {
               <input value={receiver} onChange={(e) => setReceiver(e.target.value)} maxLength={120} autoComplete="off" />
             </label>
           )}
+          <ProofCapture value={captured} onChange={setCaptured} withSignature={!isPickup} />
           <button className="primary" type="submit" disabled={busy}>
             Confirmar {isPickup ? 'coleta' : 'entrega'}
           </button>
-          <button className="link" type="button" onClick={() => setMode('idle')}>
+          <button className="link" type="button" onClick={closeForm}>
             Voltar
           </button>
         </form>
@@ -307,12 +410,29 @@ function LgpdNotice({ onAccept }: { onAccept: () => void }) {
           A localização só é registrada nesses toques e durante a viagem. Não há rastreio contínuo, e os registros são
           apagados depois de 90 dias.
         </p>
+        <p>
+          A foto do canhoto e a assinatura de quem recebeu vão para a transportadora como comprovante da entrega. A
+          foto sai do celular sem a localização gravada nela.
+        </p>
         <button className="primary" onClick={onAccept}>
           Entendi
         </button>
       </div>
     </div>
   );
+}
+
+async function saveProofs(stopId: string, captured: CapturedProofs): Promise<void> {
+  for (const photo of captured.photos) await addProof(stopId, 'FOTO', photo);
+  if (captured.signature) await addProof(stopId, 'ASSINATURA', captured.signature);
+}
+
+function pendingText(actions: number, proofs: number): string {
+  if (!actions && !proofs) return 'Tudo enviado';
+  const parts = [];
+  if (actions) parts.push(`${actions} registro(s)`);
+  if (proofs) parts.push(`${proofs} foto(s) ou assinatura(s)`);
+  return `${parts.join(' e ')} no celular, aguardando sinal`;
 }
 
 function Centered({ title, text }: { title: string; text?: string }) {
