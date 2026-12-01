@@ -1,5 +1,6 @@
 package br.com.boleia.core.infrastructure.rest;
 
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import br.com.boleia.core.application.driver.DriverService;
 import br.com.boleia.core.domain.driver.Driver;
 import br.com.boleia.core.domain.driver.DriverType;
@@ -27,6 +28,7 @@ import jakarta.ws.rs.core.Response;
 import java.util.List;
 import java.util.UUID;
 
+@Tag(name = "Motoristas", description = "Motoristas próprios e agregados")
 @Path("/v1/drivers")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)

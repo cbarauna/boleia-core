@@ -1,5 +1,6 @@
 package br.com.boleia.core.infrastructure.rest;
 
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import br.com.boleia.core.application.user.UserService;
 import br.com.boleia.core.domain.user.Role;
 import br.com.boleia.core.domain.user.User;
@@ -23,6 +24,7 @@ import java.util.List;
 import java.util.UUID;
 
 /** Equipe do escritório. Só o dono cria usuários; todos veem a equipe. */
+@Tag(name = "Equipe", description = "Usuários do escritório (dono e operadores)")
 @Path("/v1/users")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)

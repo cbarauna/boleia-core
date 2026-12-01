@@ -1,5 +1,6 @@
 package br.com.boleia.core.infrastructure.rest;
 
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import br.com.boleia.core.application.auth.TokenIssuer;
 import br.com.boleia.core.application.driveraccess.DriverAccessService;
 import br.com.boleia.core.application.driveraccess.DriverTripQuery;
@@ -27,6 +28,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /** Rotas da PWA do motorista (ADR-006). */
+@Tag(name = "Motorista (PWA)", description = "Rotas usadas pela PWA do motorista, com o token curto")
 @Path("/v1/driver")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)

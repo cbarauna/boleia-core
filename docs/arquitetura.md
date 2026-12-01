@@ -332,6 +332,7 @@ boleia-core/
 | 014 | Login do escritório com JWT RS256 e empresa vinda do token | [014-login-jwt-rs256.md](adr/014-login-jwt-rs256.md) |
 | 015 | Chaves estrangeiras compostas com company_id | [015-chaves-estrangeiras-compostas-por-empresa.md](adr/015-chaves-estrangeiras-compostas-por-empresa.md) |
 | 016 | Detalhes do link do motorista (fragmento da URL, hash, troca em duas transações) | [016-link-do-motorista-detalhes.md](adr/016-link-do-motorista-detalhes.md) |
+| 017 | REST com contrato OpenAPI; gRPC e GraphQL quando houver caso de uso | [017-rest-com-openapi-sem-grpc-nem-graphql.md](adr/017-rest-com-openapi-sem-grpc-nem-graphql.md) |
 
 ## Ordem de construção sugerida
 

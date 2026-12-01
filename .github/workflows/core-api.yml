@@ -5,9 +5,9 @@ name: core-api
 on:
   push:
     branches: [main]
-    paths: ["apps/core-api/**", ".github/workflows/core-api.yml"]
+    paths: ["apps/core-api/**", "docs/api/**", ".github/workflows/core-api.yml"]
   pull_request:
-    paths: ["apps/core-api/**", ".github/workflows/core-api.yml"]
+    paths: ["apps/core-api/**", "docs/api/**", ".github/workflows/core-api.yml"]
 
 permissions:
   contents: read
@@ -32,6 +32,13 @@ jobs:
 
       - name: Compila e roda os testes
         run: mvn -B -ntp verify
+
+      - name: Confere se docs/api/openapi.yaml está atualizado
+        run: |
+          if ! diff -u ../../docs/api/openapi.yaml target/openapi/openapi.yaml; then
+            echo "::error file=docs/api/openapi.yaml::Contrato desatualizado. Rode o build e copie target/openapi/openapi.yaml (veja docs/api/README.md)."
+            exit 1
+          fi
 
       - name: Relatórios dos testes em caso de falha
         if: failure()

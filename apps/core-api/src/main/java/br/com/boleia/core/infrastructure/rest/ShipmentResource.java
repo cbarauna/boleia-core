@@ -1,5 +1,6 @@
 package br.com.boleia.core.infrastructure.rest;
 
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import br.com.boleia.core.application.shipment.ShipmentService;
 import br.com.boleia.core.domain.shipment.Shipment;
 import br.com.boleia.core.domain.user.Role;
@@ -22,6 +23,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+@Tag(name = "Entregas", description = "Entregas e código de rastreio")
 @Path("/v1/shipments")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)

@@ -1,5 +1,6 @@
 package br.com.boleia.core.infrastructure.rest;
 
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import br.com.boleia.core.application.driveraccess.DriverAccessService;
 import br.com.boleia.core.application.trip.TripService;
 import br.com.boleia.core.domain.trip.StopType;
@@ -34,6 +35,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /** Viagens (romaneios): motorista, veículo, data e a ordem das paradas. */
+@Tag(name = "Viagens", description = "Romaneios: motorista, data, paradas e link do motorista")
 @Path("/v1/trips")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)

@@ -1,5 +1,6 @@
 package br.com.boleia.core.infrastructure.rest;
 
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import br.com.boleia.core.application.vehicle.VehicleService;
 import br.com.boleia.core.domain.user.Role;
 import br.com.boleia.core.domain.vehicle.Vehicle;
@@ -27,6 +28,7 @@ import jakarta.ws.rs.core.Response;
 import java.util.List;
 import java.util.UUID;
 
+@Tag(name = "Veículos", description = "Frota")
 @Path("/v1/vehicles")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)

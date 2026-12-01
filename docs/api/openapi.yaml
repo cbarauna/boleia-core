@@ -1,0 +1,1485 @@
+---
+openapi: 3.1.0
+tags:
+- name: Autenticação
+  description: "Cadastro da empresa, login, usuário logado e troca de senha"
+- name: Clientes
+  description: Embarcadores e destinatários
+- name: Entregas
+  description: Entregas e código de rastreio
+- name: Equipe
+  description: Usuários do escritório (dono e operadores)
+- name: Locais
+  description: Endereços de coleta e entrega
+- name: Motorista (PWA)
+  description: "Rotas usadas pela PWA do motorista, com o token curto"
+- name: Motoristas
+  description: Motoristas próprios e agregados
+- name: Veículos
+  description: Frota
+- name: Viagens
+  description: "Romaneios: motorista, data, paradas e link do motorista"
+components:
+  schemas:
+    ChangePasswordRequest:
+      type: object
+      required:
+      - currentPassword
+      - newPassword
+      properties:
+        currentPassword:
+          type: string
+          maxLength: 200
+        newPassword:
+          type: string
+    CreateShipmentRequest:
+      type: object
+      required:
+      - customerId
+      - originPlaceId
+      - destinationPlaceId
+      properties:
+        customerId:
+          $ref: "#/components/schemas/UUID"
+        originPlaceId:
+          $ref: "#/components/schemas/UUID"
+        destinationPlaceId:
+          $ref: "#/components/schemas/UUID"
+        expectedDeliveryAt:
+          $ref: "#/components/schemas/Instant"
+        packages:
+          type: integer
+          format: int32
+          minimum: 1
+        weightKg:
+          type: number
+          format: double
+          minimum: 0
+        invoiceNumber:
+          type: string
+    CreateUserRequest:
+      type: object
+      required:
+      - name
+      - email
+      - initialPassword
+      properties:
+        name:
+          type: string
+          pattern: \S
+          maxLength: 120
+        email:
+          type: string
+          pattern: \S
+          maxLength: 254
+        initialPassword:
+          type: string
+        role:
+          $ref: "#/components/schemas/Role"
+    CustomerRequest:
+      type: object
+      required:
+      - name
+      properties:
+        name:
+          type: string
+          pattern: \S
+          maxLength: 160
+        document:
+          type: string
+          maxLength: 20
+        email:
+          type: string
+          maxLength: 254
+        phone:
+          type: string
+          maxLength: 20
+    CustomerResponse:
+      type: object
+      properties:
+        id:
+          $ref: "#/components/schemas/UUID"
+        name:
+          type: string
+        document:
+          type: string
+        documentType:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+    DriverRequest:
+      type: object
+      required:
+      - name
+      - phone
+      properties:
+        name:
+          type: string
+          pattern: \S
+          maxLength: 120
+        phone:
+          type: string
+          pattern: \S
+          maxLength: 20
+        type:
+          $ref: "#/components/schemas/DriverType"
+    DriverResponse:
+      type: object
+      properties:
+        id:
+          $ref: "#/components/schemas/UUID"
+        name:
+          type: string
+        phone:
+          type: string
+        type:
+          type: string
+    DriverTripView:
+      type: object
+      properties:
+        id:
+          $ref: "#/components/schemas/UUID"
+        plannedDate:
+          $ref: "#/components/schemas/LocalDate"
+        status:
+          type: string
+        stops:
+          type: array
+          items:
+            $ref: "#/components/schemas/StopView"
+    DriverType:
+      type: string
+      enum:
+      - PROPRIO
+      - AGREGADO
+    Instant:
+      type: string
+      format: date-time
+      examples:
+      - 2022-03-10T16:15:50Z
+    LocalDate:
+      type: string
+      format: date
+      examples:
+      - 2022-03-10
+    LoginRequest:
+      type: object
+      required:
+      - email
+      - password
+      properties:
+        email:
+          type: string
+          pattern: \S
+          maxLength: 254
+        password:
+          type: string
+          maxLength: 200
+    MeResponse:
+      type: object
+      properties:
+        id:
+          $ref: "#/components/schemas/UUID"
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+        companyId:
+          $ref: "#/components/schemas/UUID"
+    PlaceRequest:
+      type: object
+      properties:
+        label:
+          type: string
+          maxLength: 120
+        zipCode:
+          type: string
+          pattern: \S
+          maxLength: 9
+        street:
+          type: string
+          pattern: \S
+          maxLength: 160
+        number:
+          type: string
+          maxLength: 20
+        complement:
+          type: string
+          maxLength: 120
+        district:
+          type: string
+          maxLength: 120
+        city:
+          type: string
+          pattern: \S
+          maxLength: 120
+        state:
+          type: string
+          pattern: \S
+          maxLength: 2
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+          format: double
+      required:
+      - zipCode
+      - street
+      - city
+      - state
+    PlaceResponse:
+      type: object
+      properties:
+        id:
+          $ref: "#/components/schemas/UUID"
+        label:
+          type: string
+        zipCode:
+          type: string
+        street:
+          type: string
+        number:
+          type: string
+        complement:
+          type: string
+        district:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+          format: double
+    Role:
+      type: string
+      enum:
+      - DONO
+      - OPERADOR
+    SessionRequest:
+      type: object
+      required:
+      - code
+      properties:
+        code:
+          type: string
+          pattern: \S
+          maxLength: 100
+    ShipmentResponse:
+      type: object
+      properties:
+        id:
+          $ref: "#/components/schemas/UUID"
+        companyId:
+          $ref: "#/components/schemas/UUID"
+        trackingCode:
+          type: string
+        status:
+          type: string
+        packages:
+          type: integer
+          format: int32
+        weightKg:
+          type: number
+          format: double
+        invoiceNumber:
+          type: string
+    SignUpRequest:
+      type: object
+      required:
+      - companyName
+      - name
+      - email
+      - password
+      properties:
+        companyName:
+          type: string
+          pattern: \S
+          maxLength: 120
+        name:
+          type: string
+          pattern: \S
+          maxLength: 120
+        email:
+          type: string
+          pattern: \S
+          maxLength: 254
+        password:
+          type: string
+    StopRequest:
+      type: object
+      required:
+      - shipmentId
+      - type
+      properties:
+        shipmentId:
+          $ref: "#/components/schemas/UUID"
+        type:
+          $ref: "#/components/schemas/StopType"
+    StopResponse:
+      type: object
+      properties:
+        id:
+          $ref: "#/components/schemas/UUID"
+        sequence:
+          type: integer
+          format: int32
+        shipmentId:
+          $ref: "#/components/schemas/UUID"
+        type:
+          type: string
+        status:
+          type: string
+    StopType:
+      type: string
+      enum:
+      - COLETA
+      - ENTREGA
+    StopView:
+      type: object
+      properties:
+        id:
+          $ref: "#/components/schemas/UUID"
+        sequence:
+          type: integer
+          format: int32
+        type:
+          type: string
+        status:
+          type: string
+        trackingCode:
+          type: string
+        customerName:
+          type: string
+        packages:
+          type: integer
+          format: int32
+        address:
+          type: string
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+          format: double
+    TripRequest:
+      type: object
+      required:
+      - driverId
+      - plannedDate
+      properties:
+        driverId:
+          $ref: "#/components/schemas/UUID"
+        vehicleId:
+          $ref: "#/components/schemas/UUID"
+        plannedDate:
+          $ref: "#/components/schemas/LocalDate"
+    TripResponse:
+      type: object
+      properties:
+        id:
+          $ref: "#/components/schemas/UUID"
+        driverId:
+          $ref: "#/components/schemas/UUID"
+        vehicleId:
+          $ref: "#/components/schemas/UUID"
+        plannedDate:
+          $ref: "#/components/schemas/LocalDate"
+        status:
+          type: string
+        stops:
+          type: array
+          items:
+            $ref: "#/components/schemas/StopResponse"
+    TripStatus:
+      type: string
+      enum:
+      - PLANEJADA
+      - EM_ANDAMENTO
+      - FINALIZADA
+    UUID:
+      type: string
+      format: uuid
+      pattern: "[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}"
+    UserResponse:
+      type: object
+      properties:
+        id:
+          $ref: "#/components/schemas/UUID"
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+    VehicleRequest:
+      type: object
+      required:
+      - plate
+      properties:
+        plate:
+          type: string
+          pattern: \S
+          maxLength: 8
+        type:
+          $ref: "#/components/schemas/VehicleType"
+    VehicleResponse:
+      type: object
+      properties:
+        id:
+          $ref: "#/components/schemas/UUID"
+        plate:
+          type: string
+        type:
+          type: string
+    VehicleType:
+      type: string
+      enum:
+      - MOTO
+      - CARRO
+      - UTILITARIO
+      - VAN
+      - VUC
+      - TRES_QUARTOS
+      - TOCO
+      - TRUCK
+      - CARRETA
+  securitySchemes:
+    jwt:
+      description: Authentication
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+paths:
+  /v1/auth/login:
+    post:
+      tags:
+      - Autenticação
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          description: Bad Request
+      summary: Login
+  /v1/auth/me:
+    get:
+      tags:
+      - Autenticação
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      summary: Me
+      security:
+      - jwt:
+        - DONO
+        - OPERADOR
+  /v1/auth/password:
+    put:
+      tags:
+      - Autenticação
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+        "400":
+          description: Bad Request
+      summary: Change Password
+      security:
+      - jwt:
+        - DONO
+        - OPERADOR
+  /v1/auth/signup:
+    post:
+      tags:
+      - Autenticação
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignUpRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          description: Bad Request
+      summary: Sign Up
+  /v1/customers:
+    get:
+      tags:
+      - Clientes
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          format: int32
+          minimum: 0
+          default: 0
+      - name: q
+        in: query
+        schema:
+          type: string
+          maxLength: 160
+      - name: size
+        in: query
+        schema:
+          type: integer
+          format: int32
+          maximum: 100
+          minimum: 1
+          default: 50
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CustomerResponse"
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      summary: Search
+      security:
+      - jwt:
+        - DONO
+        - OPERADOR
+    post:
+      tags:
+      - Clientes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+        "400":
+          description: Bad Request
+      summary: Create
+      security:
+      - jwt:
+        - DONO
+        - OPERADOR
+  /v1/customers/{id}:
+    put:
+      tags:
+      - Clientes
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerResponse"
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+        "400":
+          description: Bad Request
+      summary: Update
+      security:
+      - jwt:
+        - DONO
+        - OPERADOR
+    get:
+      tags:
+      - Clientes
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      summary: Find By Id
+      security:
+      - jwt:
+        - DONO
+        - OPERADOR
+  /v1/driver/session:
+    post:
+      tags:
+      - Motorista (PWA)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          description: Bad Request
+      summary: Open
+  /v1/driver/session/refresh:
+    post:
+      tags:
+      - Motorista (PWA)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      summary: Refresh
+      security:
+      - jwt:
+        - MOTORISTA
+  /v1/driver/trip:
+    get:
+      tags:
+      - Motorista (PWA)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DriverTripView"
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      summary: Trip
+      security:
+      - jwt:
+        - MOTORISTA
+  /v1/drivers:
+    get:
+      tags:
+      - Motoristas
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          format: int32
+          minimum: 0
+          default: 0
+      - name: q
+        in: query
+        schema:
+          type: string
+          maxLength: 120
+      - name: size
+        in: query
+        schema:
+          type: integer
+          format: int32
+          maximum: 100
+          minimum: 1
+          default: 50
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DriverResponse"
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      summary: Search
+      security:
+      - jwt:
+        - DONO
+        - OPERADOR
+    post:
+      tags:
+      - Motoristas
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DriverRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+        "400":
+          description: Bad Request
+      summary: Create
+      security:
+      - jwt:
+        - DONO
+        - OPERADOR
+  /v1/drivers/{id}:
+    put:
+      tags:
+      - Motoristas
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DriverRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DriverResponse"
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+        "400":
+          description: Bad Request
+      summary: Update
+      security:
+      - jwt:
+        - DONO
+        - OPERADOR
+    get:
+      tags:
+      - Motoristas
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      summary: Find By Id
+      security:
+      - jwt:
+        - DONO
+        - OPERADOR
+  /v1/places:
+    get:
+      tags:
+      - Locais
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          format: int32
+          minimum: 0
+          default: 0
+      - name: q
+        in: query
+        schema:
+          type: string
+          maxLength: 160
+      - name: size
+        in: query
+        schema:
+          type: integer
+          format: int32
+          maximum: 100
+          minimum: 1
+          default: 50
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PlaceResponse"
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      summary: Search
+      security:
+      - jwt:
+        - DONO
+        - OPERADOR
+    post:
+      tags:
+      - Locais
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlaceRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+        "400":
+          description: Bad Request
+      summary: Create
+      security:
+      - jwt:
+        - DONO
+        - OPERADOR
+  /v1/places/{id}:
+    put:
+      tags:
+      - Locais
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlaceRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlaceResponse"
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+        "400":
+          description: Bad Request
+      summary: Update
+      security:
+      - jwt:
+        - DONO
+        - OPERADOR
+    get:
+      tags:
+      - Locais
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      summary: Find By Id
+      security:
+      - jwt:
+        - DONO
+        - OPERADOR
+  /v1/shipments:
+    get:
+      tags:
+      - Entregas
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ShipmentResponse"
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      summary: List
+      security:
+      - jwt:
+        - DONO
+        - OPERADOR
+    post:
+      tags:
+      - Entregas
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateShipmentRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+        "400":
+          description: Bad Request
+      summary: Create
+      security:
+      - jwt:
+        - DONO
+        - OPERADOR
+  /v1/shipments/{id}:
+    get:
+      tags:
+      - Entregas
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      summary: Find By Id
+      security:
+      - jwt:
+        - DONO
+        - OPERADOR
+  /v1/trips:
+    get:
+      tags:
+      - Viagens
+      parameters:
+      - name: date
+        in: query
+        schema:
+          $ref: "#/components/schemas/LocalDate"
+      - name: page
+        in: query
+        schema:
+          type: integer
+          format: int32
+          minimum: 0
+          default: 0
+      - name: size
+        in: query
+        schema:
+          type: integer
+          format: int32
+          maximum: 100
+          minimum: 1
+          default: 50
+      - name: status
+        in: query
+        schema:
+          $ref: "#/components/schemas/TripStatus"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TripResponse"
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      summary: Search
+      security:
+      - jwt:
+        - DONO
+        - OPERADOR
+    post:
+      tags:
+      - Viagens
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TripRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+        "400":
+          description: Bad Request
+      summary: Create
+      security:
+      - jwt:
+        - DONO
+        - OPERADOR
+  /v1/trips/{id}:
+    put:
+      tags:
+      - Viagens
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TripRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TripResponse"
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+        "400":
+          description: Bad Request
+      summary: Reassign
+      security:
+      - jwt:
+        - DONO
+        - OPERADOR
+    get:
+      tags:
+      - Viagens
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      summary: Find By Id
+      security:
+      - jwt:
+        - DONO
+        - OPERADOR
+  /v1/trips/{id}/driver-link:
+    delete:
+      tags:
+      - Viagens
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: integer
+                  format: int32
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      summary: Revoke Driver Links
+      security:
+      - jwt:
+        - DONO
+        - OPERADOR
+    post:
+      tags:
+      - Viagens
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      summary: Issue Driver Link
+      security:
+      - jwt:
+        - DONO
+        - OPERADOR
+  /v1/trips/{id}/finish:
+    post:
+      tags:
+      - Viagens
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TripResponse"
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      summary: Finish
+      security:
+      - jwt:
+        - DONO
+        - OPERADOR
+  /v1/trips/{id}/stops:
+    put:
+      tags:
+      - Viagens
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: "#/components/schemas/StopRequest"
+              maxItems: 200
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TripResponse"
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+        "400":
+          description: Bad Request
+      summary: Replace Stops
+      security:
+      - jwt:
+        - DONO
+        - OPERADOR
+  /v1/users:
+    get:
+      tags:
+      - Equipe
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserResponse"
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      summary: List
+      security:
+      - jwt:
+        - DONO
+        - OPERADOR
+    post:
+      tags:
+      - Equipe
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+        "400":
+          description: Bad Request
+      summary: Create
+      security:
+      - jwt:
+        - DONO
+  /v1/vehicles:
+    get:
+      tags:
+      - Veículos
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          format: int32
+          minimum: 0
+          default: 0
+      - name: size
+        in: query
+        schema:
+          type: integer
+          format: int32
+          maximum: 100
+          minimum: 1
+          default: 50
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VehicleResponse"
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      summary: List
+      security:
+      - jwt:
+        - DONO
+        - OPERADOR
+    post:
+      tags:
+      - Veículos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VehicleRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+        "400":
+          description: Bad Request
+      summary: Create
+      security:
+      - jwt:
+        - DONO
+        - OPERADOR
+  /v1/vehicles/{id}:
+    put:
+      tags:
+      - Veículos
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VehicleRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VehicleResponse"
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+        "400":
+          description: Bad Request
+      summary: Update
+      security:
+      - jwt:
+        - DONO
+        - OPERADOR
+    get:
+      tags:
+      - Veículos
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      summary: Find By Id
+      security:
+      - jwt:
+        - DONO
+        - OPERADOR
+info:
+  title: Boleia core-api
+  version: 0.1.0
+  description: "API do núcleo do Boleia: empresas, login, cadastros, entregas, viagens\
+    \ e acesso do motorista. Rotas protegidas usam um JWT Bearer obtido em /v1/auth/login\
+    \ (escritório) ou /v1/driver/session (motorista)."
+  license:
+    name: AGPL-3.0-only
+    url: https://www.gnu.org/licenses/agpl-3.0.html
+servers:
+- url: http://localhost:8080
+  description: Auto generated value
+- url: http://0.0.0.0:8080
+  description: Auto generated value

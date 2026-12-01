@@ -80,7 +80,7 @@ docker compose up -d --wait
 | PostgreSQL | `localhost:5432` (usuários `core_app` e `tracking_app`) |
 | RabbitMQ (painel) | http://localhost:15672 |
 | S3 | http://localhost:8333 |
-| core-api | http://localhost:8080 (health em `/q/health`) |
+| core-api | http://localhost:8080 (health em `/q/health`, documentação em `/q/swagger-ui`) |
 
 Para derrubar tudo e apagar os dados: `docker compose down -v`.
 
@@ -91,6 +91,8 @@ curl -s localhost:8080/v1/auth/signup -H 'Content-Type: application/json' \
   -d '{"companyName":"Minha Transportadora","name":"Ana","email":"ana@exemplo.com.br","password":"uma-senha-forte"}'
 curl -s localhost:8080/v1/shipments -H "Authorization: Bearer <accessToken>"
 ```
+
+O contrato completo está em [docs/api/openapi.yaml](docs/api/openapi.yaml) e navegável em http://localhost:8080/q/swagger-ui.
 
 | Rota | O que faz |
 |---|---|

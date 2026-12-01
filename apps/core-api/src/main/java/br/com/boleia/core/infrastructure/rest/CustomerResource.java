@@ -1,5 +1,6 @@
 package br.com.boleia.core.infrastructure.rest;
 
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import br.com.boleia.core.application.customer.CustomerService;
 import br.com.boleia.core.domain.customer.Customer;
 import br.com.boleia.core.domain.user.Role;
@@ -27,6 +28,7 @@ import java.util.List;
 import java.util.UUID;
 
 /** Embarcadores e destinatários. */
+@Tag(name = "Clientes", description = "Embarcadores e destinatários")
 @Path("/v1/customers")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)

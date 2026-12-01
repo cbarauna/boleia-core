@@ -1,5 +1,6 @@
 package br.com.boleia.core.infrastructure.rest;
 
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import br.com.boleia.core.application.auth.AuthService;
 import br.com.boleia.core.application.user.UserService;
 import br.com.boleia.core.infrastructure.security.JwtTokenIssuer;
@@ -26,6 +27,7 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 
+@Tag(name = "Autenticação", description = "Cadastro da empresa, login, usuário logado e troca de senha")
 @Path("/v1/auth")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)

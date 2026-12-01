@@ -1,5 +1,6 @@
 package br.com.boleia.core.infrastructure.rest;
 
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import br.com.boleia.core.application.place.PlaceService;
 import br.com.boleia.core.domain.place.Place;
 import br.com.boleia.core.domain.user.Role;
@@ -27,6 +28,7 @@ import java.util.List;
 import java.util.UUID;
 
 /** Endereços de coleta e entrega. */
+@Tag(name = "Locais", description = "Endereços de coleta e entrega")
 @Path("/v1/places")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
