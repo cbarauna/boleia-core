@@ -2,8 +2,9 @@
 # Antes de aplicar:
 #   1. Publique a imagem no GHCR e ajuste a tag.
 #   2. Ajuste POSTGRES_HOST para o banco gerenciado.
-#   3. Crie o Secret fora do Git (ou via External Secrets / Sealed Secrets):
-#      kubectl -n boleia create secret generic core-api-db --from-literal=CORE_DB_PASSWORD=...
+#   3. Crie o Secret fora do Git (ou via External Secrets / Sealed Secrets), com a senha
+#      do banco e as chaves do JWT geradas por deploy/gen-jwt-keys.sh num arquivo à parte:
+#      kubectl -n boleia create secret generic core-api-secrets --from-env-file=core-api-secrets.env
 #   4. Exponha o Service core-api com o Ingress ou Gateway do provedor.
 # Aplicar: kubectl apply -k overlays/producao
 apiVersion: kustomize.config.k8s.io/v1beta1

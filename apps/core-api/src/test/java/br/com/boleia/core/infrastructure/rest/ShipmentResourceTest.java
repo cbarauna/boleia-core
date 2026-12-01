@@ -1,5 +1,6 @@
 package br.com.boleia.core.infrastructure.rest;
 
+import br.com.boleia.core.support.TestAuth;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.Test;
@@ -15,8 +16,8 @@ class ShipmentResourceTest {
 
     @Test
     void criaEListaEntregasComIsolamentoEntreEmpresas() {
-        String companyA = UUID.randomUUID().toString();
-        String companyB = UUID.randomUUID().toString();
+        String tokenA = TestAuth.newCompanyToken();
+        String tokenB = TestAuth.newCompanyToken();
 
         String body = """
                 {
@@ -31,7 +32,7 @@ class ShipmentResourceTest {
                 """.formatted(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
 
         String createdId = given()
-                .header("X-Company-Id", companyA)
+                .auth().oauth2(tokenA)
                 .contentType(ContentType.JSON)
                 .body(body)
                 .when()
@@ -44,7 +45,7 @@ class ShipmentResourceTest {
                 .path("id");
 
         given()
-                .header("X-Company-Id", companyA)
+                .auth().oauth2(tokenA)
                 .when()
                 .get("/v1/shipments/" + createdId)
                 .then()
@@ -52,7 +53,7 @@ class ShipmentResourceTest {
                 .body("invoiceNumber", equalTo("NF-500"));
 
         given()
-                .header("X-Company-Id", companyB)
+                .auth().oauth2(tokenB)
                 .when()
                 .get("/v1/shipments/" + createdId)
                 .then()
@@ -60,15 +61,49 @@ class ShipmentResourceTest {
     }
 
     @Test
-    void recusaXCompanyIdQueNaoEUuidCom400() {
-        for (String invalido : new String[]{"empresa-a", "1-2-3-4-5"}) {
-            given()
-                    .header("X-Company-Id", invalido)
-                    .when()
-                    .get("/v1/shipments")
-                    .then()
-                    .statusCode(400)
-                    .body("error", equalTo("X-Company-Id deve ser um UUID"));
-        }
+    void semTokenRecebe401() {
+        given().when().get("/v1/shipments").then().statusCode(401);
+    }
+
+    @Test
+    void tokenAdulteradoRecebe401() {
+        String token = TestAuth.newCompanyToken();
+        // Troca um caractere no meio da assinatura. O último não serve: em base64url ele
+        // carrega bits de preenchimento que o decodificador ignora.
+        int pos = token.length() - 20;
+        char trocado = token.charAt(pos) == 'A' ? 'B' : 'A';
+        String adulterado = token.substring(0, pos) + trocado + token.substring(pos + 1);
+        given().auth().oauth2(adulterado).when().get("/v1/shipments").then().statusCode(401);
+    }
+
+    @Test
+    void cabecalhoXCompanyIdNaoTrocaAEmpresa() {
+        TestAuth.Session vitima = TestAuth.signUp(TestAuth.uniqueEmail());
+        String idDaVitima = criarEntrega(vitima.accessToken());
+
+        // O atacante tem token próprio e tenta se passar pela empresa da vítima.
+        String tokenAtacante = TestAuth.newCompanyToken();
+        given()
+                .auth().oauth2(tokenAtacante)
+                .header("X-Company-Id", vitima.companyId().toString())
+                .when()
+                .get("/v1/shipments/" + idDaVitima)
+                .then()
+                .statusCode(404);
+    }
+
+    private static String criarEntrega(String token) {
+        return given()
+                .auth().oauth2(token)
+                .contentType(ContentType.JSON)
+                .body("""
+                        {"customerId":"%s","originPlaceId":"%s","destinationPlaceId":"%s","packages":1,"weightKg":1}
+                        """.formatted(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()))
+                .when()
+                .post("/v1/shipments")
+                .then()
+                .statusCode(201)
+                .extract()
+                .path("id");
     }
 }

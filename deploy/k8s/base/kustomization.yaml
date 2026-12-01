@@ -16,7 +16,7 @@ resources:
 
 # Configuração não sensível do core-api. Gerada com sufixo de hash: mudar um valor
 # troca o nome do ConfigMap e o Deployment reinicia os pods sozinho.
-# A senha do banco vem do Secret core-api-db (chave CORE_DB_PASSWORD), criado fora do Git.
+# Senha do banco e chaves do JWT vêm do Secret core-api-secrets, criado fora do Git.
 configMapGenerator:
   - name: core-api-config
     options:

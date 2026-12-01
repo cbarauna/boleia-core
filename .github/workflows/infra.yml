@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Prepara o .env a partir do exemplo
-        run: cp .env.example .env
+        run: cp .env.example .env && ./gen-jwt-keys.sh .env
 
       - name: Valida o docker-compose
         run: docker compose config -q
@@ -53,7 +53,9 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Prepara o segredo de exemplo do overlay local
-        run: cp overlays/local/secret.env.example overlays/local/secret.env
+        run: |
+          cp overlays/local/secret.env.example overlays/local/secret.env
+          ../gen-jwt-keys.sh overlays/local/secret.env
 
       - name: Renderiza e valida os manifestos Kubernetes
         run: |

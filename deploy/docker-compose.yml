@@ -97,6 +97,8 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-boleia}
       CORE_DB_USER: core_app
       CORE_DB_PASSWORD: ${CORE_DB_PASSWORD}
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?rode ./gen-jwt-keys.sh para gerar as chaves JWT}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?rode ./gen-jwt-keys.sh para gerar as chaves JWT}
     ports:
       - "${CORE_API_PORT:-8080}:8080"
     healthcheck:

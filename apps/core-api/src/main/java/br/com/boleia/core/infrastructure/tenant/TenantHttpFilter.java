@@ -1,47 +1,40 @@
 package br.com.boleia.core.infrastructure.tenant;
 
+import br.com.boleia.core.infrastructure.security.JwtTokenIssuer;
 import jakarta.inject.Inject;
+import jakarta.json.JsonString;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ContainerRequestFilter;
 import jakarta.ws.rs.container.ContainerResponseContext;
 import jakarta.ws.rs.container.ContainerResponseFilter;
-import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.Provider;
+import org.eclipse.microprofile.jwt.JsonWebToken;
 
-import java.util.Map;
 import java.util.UUID;
-import java.util.regex.Pattern;
 
+/**
+ * Define a empresa (tenant) da requisição a partir do claim company_id do JWT.
+ *
+ * <p>A empresa vem só do token assinado, nunca de cabeçalho ou parâmetro que o cliente controle.
+ * Sem token válido, as rotas protegidas já respondem 401 antes de chegar aqui com efeito.
+ */
 @Provider
 public class TenantHttpFilter implements ContainerRequestFilter, ContainerResponseFilter {
-
-    public static final String TENANT_HEADER = "X-Company-Id";
-
-    // Só o formato canônico (8-4-4-4-12 hexadecimais). O UUID.fromString aceita
-    // formas abreviadas como "1-2-3-4-5", que gerariam tenants diferentes do esperado.
-    private static final Pattern CANONICAL_UUID =
-            Pattern.compile("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
 
     @Inject
     TenantContext tenantContext;
 
+    @Inject
+    JsonWebToken jwt;
+
     @Override
     public void filter(ContainerRequestContext requestContext) {
-        String header = requestContext.getHeaderString(TENANT_HEADER);
-        if (header == null || header.isBlank()) {
+        Object claim = jwt.getClaim(JwtTokenIssuer.COMPANY_CLAIM);
+        if (claim == null) {
             return;
         }
-        String value = header.trim();
-        if (!CANONICAL_UUID.matcher(value).matches()) {
-            // Erro do cliente: responde 400 em vez de deixar a exceção virar 500.
-            requestContext.abortWith(Response.status(Response.Status.BAD_REQUEST)
-                    .type(MediaType.APPLICATION_JSON)
-                    .entity(Map.of("error", TENANT_HEADER + " deve ser um UUID"))
-                    .build());
-            return;
-        }
-        tenantContext.setCurrentTenant(UUID.fromString(value));
+        String companyId = claim instanceof JsonString json ? json.getString() : claim.toString();
+        tenantContext.setCurrentTenant(UUID.fromString(companyId));
     }
 
     @Override

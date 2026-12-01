@@ -69,6 +69,7 @@ Pré-requisitos: Docker com Docker Compose v2.
 ```bash
 cd deploy
 cp .env.example .env
+./gen-jwt-keys.sh        # chaves do login (JWT)
 docker compose up -d --wait
 ./check-infra.sh
 ```
@@ -81,6 +82,14 @@ docker compose up -d --wait
 | core-api | http://localhost:8080 (health em `/q/health`) |
 
 Para derrubar tudo e apagar os dados: `docker compose down -v`.
+
+Para testar a API, cadastre uma empresa e use o token devolvido:
+
+```bash
+curl -s localhost:8080/v1/auth/signup -H 'Content-Type: application/json' \
+  -d '{"companyName":"Minha Transportadora","name":"Ana","email":"ana@exemplo.com.br","password":"uma-senha-forte"}'
+curl -s localhost:8080/v1/shipments -H "Authorization: Bearer <accessToken>"
+```
 
 ### Kubernetes
 

@@ -1,6 +1,7 @@
 # Cluster local (Kubernetes do Docker Desktop, kind ou k3d) usando o Postgres do docker compose.
 # Uso, a partir de deploy/k8s:
 #   cp overlays/local/secret.env.example overlays/local/secret.env   # e ajuste a senha
+#   ../gen-jwt-keys.sh overlays/local/secret.env                    # chaves do JWT
 #   kubectl apply -k overlays/local
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -27,6 +28,6 @@ configMapGenerator:
 
 # Arquivo fora do Git (.gitignore). O kustomize falha se ele não existir.
 secretGenerator:
-  - name: core-api-db
+  - name: core-api-secrets
     envs:
       - secret.env

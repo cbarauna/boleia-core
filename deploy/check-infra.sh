@@ -54,4 +54,18 @@ docker compose exec -T core-api wget -q -O /dev/null http://127.0.0.1:8080/q/hea
   || fail "core-api não está pronto (/q/health/ready)"
 ok "pronto, com banco conectado e migrações aplicadas"
 
+# Fluxo de login de ponta a ponta: cadastro devolve token, rota protegida aceita o token e recusa sem ele.
+api() { docker compose exec -T core-api wget -q -O - "$@" 2>/dev/null; }
+email="check-$(date +%s)-$$@exemplo.com.br"
+token=$(api --header 'Content-Type: application/json' \
+  --post-data "{\"companyName\":\"Check Infra\",\"name\":\"Check\",\"email\":\"$email\",\"password\":\"senha-do-check-123\"}" \
+  http://127.0.0.1:8080/v1/auth/signup | sed -n 's/.*"accessToken":"\([^"]*\)".*/\1/p' || true)
+[ -n "$token" ] || fail "cadastro não devolveu token (chaves JWT configuradas?)"
+ok "cadastro de empresa devolve token"
+api --header "Authorization: Bearer $token" http://127.0.0.1:8080/v1/shipments >/dev/null \
+  || fail "rota protegida recusou um token válido"
+ok "rota protegida aceita o token"
+if api http://127.0.0.1:8080/v1/shipments >/dev/null; then fail "rota protegida aceitou requisição sem token"; fi
+ok "rota protegida recusa requisição sem token"
+
 echo "Tudo certo."

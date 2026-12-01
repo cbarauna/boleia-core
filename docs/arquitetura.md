@@ -252,7 +252,7 @@ Eventos do MVP:
 - **Multiempresa** (ADR-005): banco compartilhado com coluna `company_id` em todas as tabelas, aplicada automaticamente pelo Hibernate (multi-tenancy por discriminador). **Teste automatizado obrigatório:** um usuário de uma empresa nunca vê dados de outra.
   - Fazer um *spike* logo no início para confirmar que o modo discriminador funciona com Panache na versão do Quarkus escolhida.
   - **Consultas SQL nativas não recebem o filtro automaticamente.** Regra: evitar SQL nativo no core; quando for inevitável, o `company_id` entra explicitamente e o teste de isolamento cobre a consulta.
-- **Escritório:** login com e-mail e senha, emitindo JWT (SmallRye JWT). Papéis: dono e operador.
+- **Escritório** (ADR-014): login com e-mail e senha (bcrypt), emitindo JWT RS256 (SmallRye JWT) com a empresa no claim `company_id`. A empresa de cada requisição vem só do token assinado. Papéis: dono e operador.
 - **Motorista** (ADR-006): sem conta, em duas etapas:
   1. O operador gera um **link com um código opaco** por viagem (não é um JWT), com validade até o fim do dia seguinte, enviado por WhatsApp manualmente no MVP. O core guarda só o **hash** do código em `driver_access_links`.
   2. Ao abrir o link, a PWA troca o código por um **token de acesso curto (15 minutos)**, que vale só para aquela viagem, e remove o código da URL (`history.replaceState`). A página usa `Referrer-Policy: no-referrer`.
@@ -328,6 +328,7 @@ boleia-core/
 | 011 | GPS pela web registrado por ação; rastreio contínuo só com app nativo (Flutter) | [011-gps-web-por-acao-nativo-flutter-depois.md](adr/011-gps-web-por-acao-nativo-flutter-depois.md) |
 | 012 | Contrato e versionamento dos eventos | [012-contrato-e-versionamento-de-eventos.md](adr/012-contrato-e-versionamento-de-eventos.md) |
 | 013 | IDs UUID v7 gerados na aplicação | [013-ids-uuid-v7.md](adr/013-ids-uuid-v7.md) |
+| 014 | Login do escritório com JWT RS256 e empresa vinda do token | [014-login-jwt-rs256.md](adr/014-login-jwt-rs256.md) |
 
 ## Ordem de construção sugerida
 

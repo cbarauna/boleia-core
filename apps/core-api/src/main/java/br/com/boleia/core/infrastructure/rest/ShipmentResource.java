@@ -2,6 +2,8 @@ package br.com.boleia.core.infrastructure.rest;
 
 import br.com.boleia.core.application.shipment.ShipmentService;
 import br.com.boleia.core.domain.shipment.Shipment;
+import br.com.boleia.core.domain.user.Role;
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
@@ -14,6 +16,7 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import org.eclipse.microprofile.jwt.JsonWebToken;
 
 import java.time.Instant;
 import java.util.List;
@@ -22,10 +25,14 @@ import java.util.UUID;
 @Path("/v1/shipments")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
+@RolesAllowed({Role.DONO_NAME, Role.OPERADOR_NAME})
 public class ShipmentResource {
 
     @Inject
     ShipmentService shipmentService;
+
+    @Inject
+    JsonWebToken jwt;
 
     @POST
     public Response create(@Valid CreateShipmentRequest request) {
@@ -37,7 +44,8 @@ public class ShipmentResource {
                 request.packages(),
                 request.weightKg(),
                 request.invoiceNumber(),
-                "operador"
+                // Quem criou: o id do usuário logado.
+                "usuario:" + jwt.getSubject()
         );
         return Response.status(Response.Status.CREATED).entity(ShipmentResponse.from(created)).build();
     }
