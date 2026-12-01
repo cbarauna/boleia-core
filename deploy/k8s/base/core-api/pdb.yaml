@@ -1,0 +1,13 @@
+# Em manutenção de nó (drain), o Kubernetes tira no máximo uma réplica do core-api por vez.
+# Com 2 ou mais réplicas (overlay de produção), sempre sobra uma no ar.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: core-api
+  labels:
+    app.kubernetes.io/name: core-api
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: core-api

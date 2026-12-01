@@ -1,0 +1,26 @@
+# Segredos
+.env
+!.env.example
+
+# Java / Maven
+target/
+*.class
+
+# Go
+bin/
+*.test
+*.out
+
+# Node
+node_modules/
+dist/
+.angular/
+
+# IDEs e sistema
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# Segredos do overlay local do Kubernetes
+deploy/k8s/overlays/local/secret.env

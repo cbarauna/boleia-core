@@ -1,0 +1,32 @@
+# Cluster local (Kubernetes do Docker Desktop, kind ou k3d) usando o Postgres do docker compose.
+# Uso, a partir de deploy/k8s:
+#   cp overlays/local/secret.env.example overlays/local/secret.env   # e ajuste a senha
+#   kubectl apply -k overlays/local
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: boleia
+
+resources:
+  - namespace.yaml
+  - ../../base
+
+images:
+  # Imagem construída pelo compose (docker compose build core-api).
+  # Em kind/k3d, carregue-a no cluster antes: kind load docker-image boleia/core-api:local
+  - name: boleia/core-api
+    newTag: local
+
+configMapGenerator:
+  - name: core-api-config
+    behavior: merge
+    literals:
+      # Postgres do compose, publicado na porta 5432 do host.
+      - POSTGRES_HOST=host.docker.internal
+      - LOG_LEVEL=DEBUG
+
+# Arquivo fora do Git (.gitignore). O kustomize falha se ele não existir.
+secretGenerator:
+  - name: core-api-db
+    envs:
+      - secret.env

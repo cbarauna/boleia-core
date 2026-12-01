@@ -1,0 +1,38 @@
+# Ponto de partida para um cluster real (EKS, GKE, AKS, DOKS, k3s em VPS...).
+# Antes de aplicar:
+#   1. Troque OWNER e a tag da imagem.
+#   2. Ajuste POSTGRES_HOST para o banco gerenciado.
+#   3. Crie o Secret fora do Git (ou via External Secrets / Sealed Secrets):
+#      kubectl -n boleia create secret generic core-api-db --from-literal=CORE_DB_PASSWORD=...
+#   4. Exponha o Service core-api com o Ingress ou Gateway do provedor.
+# Aplicar: kubectl apply -k overlays/producao
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: boleia
+
+resources:
+  - namespace.yaml
+  - ../../base
+  - hpa.yaml
+
+images:
+  - name: boleia/core-api
+    newName: ghcr.io/OWNER/boleia-core/core-api
+    newTag: 0.1.0
+
+configMapGenerator:
+  - name: core-api-config
+    behavior: merge
+    literals:
+      - POSTGRES_HOST=postgres.exemplo.internal
+
+patches:
+  # Quem decide o número de réplicas é o HPA; sem isso, cada apply voltaria para 1.
+  - target:
+      kind: Deployment
+      name: core-api
+    patch: |-
+      - op: remove
+        path: /spec/replicas
+  - path: deployment-producao.yaml

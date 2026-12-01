@@ -1,0 +1,90 @@
+package br.com.boleia.core.infrastructure.rest;
+
+import br.com.boleia.core.application.shipment.ShipmentService;
+import br.com.boleia.core.domain.shipment.Shipment;
+import jakarta.inject.Inject;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+@Path("/v1/shipments")
+@Produces(MediaType.APPLICATION_JSON)
+@Consumes(MediaType.APPLICATION_JSON)
+public class ShipmentResource {
+
+    @Inject
+    ShipmentService shipmentService;
+
+    @POST
+    public Response create(@Valid CreateShipmentRequest request) {
+        Shipment created = shipmentService.create(
+                request.customerId(),
+                request.originPlaceId(),
+                request.destinationPlaceId(),
+                request.expectedDeliveryAt(),
+                request.packages(),
+                request.weightKg(),
+                request.invoiceNumber(),
+                "operador"
+        );
+        return Response.status(Response.Status.CREATED).entity(ShipmentResponse.from(created)).build();
+    }
+
+    @GET
+    public List<ShipmentResponse> list() {
+        return shipmentService.list().stream().map(ShipmentResponse::from).toList();
+    }
+
+    @GET
+    @Path("/{id}")
+    public Response findById(@PathParam("id") UUID id) {
+        return shipmentService.findById(id)
+                .map(s -> Response.ok(ShipmentResponse.from(s)).build())
+                .orElseGet(() -> Response.status(Response.Status.NOT_FOUND).build());
+    }
+
+    public record CreateShipmentRequest(
+            @NotNull UUID customerId,
+            @NotNull UUID originPlaceId,
+            @NotNull UUID destinationPlaceId,
+            Instant expectedDeliveryAt,
+            @Min(1) int packages,
+            @Min(0) double weightKg,
+            String invoiceNumber
+    ) {
+    }
+
+    public record ShipmentResponse(
+            UUID id,
+            UUID companyId,
+            String trackingCode,
+            String status,
+            int packages,
+            double weightKg,
+            String invoiceNumber
+    ) {
+        static ShipmentResponse from(Shipment shipment) {
+            return new ShipmentResponse(
+                    shipment.getId(),
+                    shipment.getCompanyId(),
+                    shipment.getTrackingCode().value(),
+                    shipment.getStatus().name(),
+                    shipment.getPackages(),
+                    shipment.getWeightKg(),
+                    shipment.getInvoiceNumber()
+            );
+        }
+    }
+}

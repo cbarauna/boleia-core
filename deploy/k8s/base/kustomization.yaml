@@ -1,0 +1,33 @@
+# Base dos manifestos do Boleia: só o que vale em qualquer cluster.
+# Imagem, réplicas, namespace, banco e segredos ficam nos overlays.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: boleia
+    includeSelectors: false
+
+resources:
+  - core-api/serviceaccount.yaml
+  - core-api/deployment.yaml
+  - core-api/service.yaml
+  - core-api/pdb.yaml
+
+# Configuração não sensível do core-api. Gerada com sufixo de hash: mudar um valor
+# troca o nome do ConfigMap e o Deployment reinicia os pods sozinho.
+# A senha do banco vem do Secret core-api-db (chave CORE_DB_PASSWORD), criado fora do Git.
+configMapGenerator:
+  - name: core-api-config
+    options:
+      labels:
+        app.kubernetes.io/name: core-api
+    literals:
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=boleia
+      - CORE_DB_USER=core_app
+      - DB_POOL_MAX=16
+      - LOG_LEVEL=INFO
+      # Menor que o terminationGracePeriodSeconds (30s) menos o preStop (5s).
+      - SHUTDOWN_TIMEOUT=20s

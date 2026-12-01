@@ -1,0 +1,64 @@
+name: infra
+
+# Sobe a infraestrutura local (Postgres + TimescaleDB, RabbitMQ, S3) e verifica
+# schemas, permissões, hypertable, fila e bucket com deploy/check-infra.sh,
+# e valida os manifestos Kubernetes de deploy/k8s.
+on:
+  push:
+    branches: [main]
+    paths: ["deploy/**", "apps/core-api/**", ".github/workflows/infra.yml"]
+  pull_request:
+    paths: ["deploy/**", "apps/core-api/**", ".github/workflows/infra.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: deploy
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepara o .env a partir do exemplo
+        run: cp .env.example .env
+
+      - name: Valida o docker-compose
+        run: docker compose config -q
+
+      - name: Sobe a infraestrutura
+        run: docker compose up -d --wait
+
+      - name: Verifica a infraestrutura
+        run: ./check-infra.sh
+
+      - name: Logs em caso de falha
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Derruba tudo
+        if: always()
+        run: docker compose down -v
+
+  manifests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: deploy/k8s
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepara o segredo de exemplo do overlay local
+        run: cp overlays/local/secret.env.example overlays/local/secret.env
+
+      - name: Renderiza e valida os manifestos Kubernetes
+        run: |
+          for overlay in local producao; do
+            echo "== $overlay"
+            kubectl kustomize "overlays/$overlay" \
+              | docker run --rm -i ghcr.io/yannh/kubeconform:v0.7.0 -strict -summary -kubernetes-version 1.33.0 -
+          done

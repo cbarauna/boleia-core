@@ -1,0 +1,57 @@
+#!/bin/bash
+# Verifica se a infraestrutura local subiu do jeito esperado.
+# Uso (na pasta deploy/, com o compose no ar): ./check-infra.sh
+# Também roda no CI.
+set -euo pipefail
+
+cd "$(dirname "$0")"
+set -a; source .env; set +a
+
+ok()   { printf '  \033[32m✔\033[0m %s\n' "$1"; }
+fail() { printf '  \033[31m✘\033[0m %s\n' "$1"; exit 1; }
+
+as_user() { # as_user <usuário> <senha> <sql>
+  docker compose exec -T -e PGPASSWORD="$2" postgres \
+    psql -h localhost -U "$1" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -qtAc "$3"
+}
+
+echo "PostgreSQL"
+as_user core_app "$CORE_DB_PASSWORD" "SELECT 1" >/dev/null && ok "core_app conecta"
+as_user tracking_app "$TRACKING_DB_PASSWORD" "SELECT 1" >/dev/null && ok "tracking_app conecta"
+
+as_user core_app "$CORE_DB_PASSWORD" \
+  "CREATE TABLE core._check (id int); DROP TABLE core._check;" \
+  && ok "core_app cria tabelas no schema core"
+
+if as_user core_app "$CORE_DB_PASSWORD" "CREATE TABLE tracking._check (id int);" 2>/dev/null; then
+  fail "core_app NÃO deveria acessar o schema tracking"
+else
+  ok "core_app não acessa o schema tracking"
+fi
+
+if as_user tracking_app "$TRACKING_DB_PASSWORD" "CREATE TABLE core._check (id int);" 2>/dev/null; then
+  fail "tracking_app NÃO deveria acessar o schema core"
+else
+  ok "tracking_app não acessa o schema core"
+fi
+
+as_user tracking_app "$TRACKING_DB_PASSWORD" "
+  CREATE TABLE tracking._check (ts timestamptz NOT NULL, v int);
+  SELECT create_hypertable('tracking._check', by_range('ts'));
+  DROP TABLE tracking._check;" >/dev/null \
+  && ok "tracking_app cria hypertable do TimescaleDB"
+
+echo "RabbitMQ"
+docker compose exec -T rabbitmq rabbitmq-diagnostics -q ping >/dev/null && ok "responde ao ping"
+
+echo "S3 (SeaweedFS)"
+docker compose run --rm -T --no-deps --entrypoint aws s3-setup s3api head-bucket --endpoint-url http://s3:8333 --bucket "$PROOFS_BUCKET" >/dev/null \
+  2>&1 || fail "bucket ${PROOFS_BUCKET} não existe"
+ok "bucket ${PROOFS_BUCKET} existe"
+
+echo "core-api"
+docker compose exec -T core-api wget -q -O /dev/null http://127.0.0.1:8080/q/health/ready \
+  || fail "core-api não está pronto (/q/health/ready)"
+ok "pronto, com banco conectado e migrações aplicadas"
+
+echo "Tudo certo."

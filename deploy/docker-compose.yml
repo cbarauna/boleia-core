@@ -1,0 +1,112 @@
+name: boleia
+
+# Infraestrutura local do Boleia.
+# Uso: na pasta deploy/, copie .env.example para .env e rode `docker compose up -d`.
+# O core-api é construído a partir de apps/core-api; os demais serviços entram nos próximos passos.
+
+services:
+  postgres:
+    image: timescale/timescaledb:2.22.1-pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-boleia}
+      POSTGRES_USER: ${POSTGRES_USER:-boleia_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+      CORE_DB_PASSWORD: ${CORE_DB_PASSWORD:?defina CORE_DB_PASSWORD no .env}
+      TRACKING_DB_PASSWORD: ${TRACKING_DB_PASSWORD:?defina TRACKING_DB_PASSWORD no .env}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:4.1-management-alpine
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-boleia}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?defina RABBITMQ_PASSWORD no .env}
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_UI_PORT:-15672}:15672" # painel de gestão: http://localhost:15672
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+
+  # Armazenamento compatível com S3 para comprovantes (fotos e assinaturas).
+  # Em produção, qualquer S3 (Cloudflare R2, AWS S3...) serve: o código só fala a API S3.
+  s3:
+    image: chrislusf/seaweedfs:3.97
+    restart: unless-stopped
+    environment:
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?defina S3_ACCESS_KEY no .env}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?defina S3_SECRET_KEY no .env}
+    entrypoint: >
+      /bin/sh -c '
+      printf "{\"identities\":[{\"name\":\"boleia\",\"credentials\":[{\"accessKey\":\"%s\",\"secretKey\":\"%s\"}],\"actions\":[\"Admin\",\"Read\",\"Write\",\"List\",\"Tagging\"]}]}" "$$S3_ACCESS_KEY" "$$S3_SECRET_KEY" > /tmp/s3.json &&
+      exec weed server -dir=/data -s3 -s3.port=8333 -s3.config=/tmp/s3.json -volume.max=0 -master.volumeSizeLimitMB=256
+      '
+    ports:
+      - "${S3_PORT:-8333}:8333"
+    volumes:
+      - s3-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8333/healthz"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+  # Cria o bucket de comprovantes uma única vez (privado por padrão).
+  s3-setup:
+    image: amazon/aws-cli:2.27.50
+    depends_on:
+      s3:
+        condition: service_healthy
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY}
+      AWS_DEFAULT_REGION: us-east-1
+      PROOFS_BUCKET: ${PROOFS_BUCKET:-boleia-proofs}
+    entrypoint: >
+      /bin/sh -c '
+      aws --endpoint-url http://s3:8333 s3api head-bucket --bucket "$$PROOFS_BUCKET" 2>/dev/null ||
+      aws --endpoint-url http://s3:8333 s3api create-bucket --bucket "$$PROOFS_BUCKET"
+      '
+    restart: "no"
+
+  core-api:
+    build:
+      context: ../apps/core-api
+    image: boleia/core-api:local
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-boleia}
+      CORE_DB_USER: core_app
+      CORE_DB_PASSWORD: ${CORE_DB_PASSWORD}
+    ports:
+      - "${CORE_API_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/q/health/ready"]
+      interval: 5s
+      timeout: 5s
+      start_period: 20s
+      retries: 12
+
+volumes:
+  postgres-data:
+  rabbitmq-data:
+  s3-data:

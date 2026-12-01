@@ -1,0 +1,115 @@
+# Boleia
+
+**Ajuda pequenas transportadoras a acompanhar cada entrega do embarque ao canhoto assinado, sem depender de ligação para o motorista nem de planilha.**
+
+> 🚧 Em construção. Este é o núcleo *open source* do Boleia. Acompanhe o progresso pelos commits e pelas [decisões técnicas](docs/adr/).
+
+## Demonstração
+
+_Em breve: link da aplicação no ar, login de teste e GIF do fluxo completo._
+
+## O problema
+
+Em transportadoras pequenas, o acompanhamento das entregas acontece por WhatsApp e planilha:
+
+- o cliente pergunta "cadê minha carga?" e o operador precisa ligar para o motorista;
+- o canhoto de papel volta dias depois, ou se perde, e o faturamento atrasa;
+- não existe um histórico confiável do que aconteceu com cada entrega.
+
+## Funcionalidades (MVP)
+
+- [ ] Cadastro de embarcadores, destinatários e endereços por CEP
+- [ ] Entregas com prazo previsto e histórico de status
+- [ ] Viagens (romaneio) com paradas de coleta e entrega
+- [ ] Página do motorista por link, sem criar conta, funcionando offline
+- [ ] Canhoto digital: foto e assinatura
+- [ ] Página pública de rastreio por código
+- [ ] E-mail ao embarcador com o comprovante
+- [ ] Painel do operador com mapa das últimas posições
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+    OP[Console<br/>Angular] --> CORE[core-api<br/>Quarkus]
+    MOT[PWA do motorista<br/>React] --> CORE
+    MOT --> TRK[tracking-service<br/>Go]
+    CORE -->|outbox| MQ[(RabbitMQ)]
+    MQ --> NOTIF[notification-worker<br/>Go]
+    CORE --> PG[(PostgreSQL<br/>schema core)]
+    TRK --> PG2[(PostgreSQL + TimescaleDB<br/>schema tracking)]
+    MOT -->|URL assinada| S3[(S3)]
+```
+
+Detalhes, modelo de dados e fluxos em [docs/arquitetura.md](docs/arquitetura.md). O contrato público dos eventos está em [docs/eventos.md](docs/eventos.md).
+
+## Stack
+
+| Tecnologia | Por quê |
+|---|---|
+| **Quarkus** (Java) | Domínio rico em regras; ecossistema maduro de persistência e segurança; sobe rápido e usa pouca memória |
+| **Go** | Ingestão de posições GPS e notificações: alto volume, pouca regra, muitas conexões com pouca memória |
+| **RabbitMQ** | Fila leve para o volume do MVP, com retry e fila de erros (DLQ) |
+| **PostgreSQL + TimescaleDB** | Um banco, dois schemas isolados; posições GPS em *hypertable* com retenção automática |
+| **Angular** | Console administrativo com muitas telas, tabelas e formulários |
+| **React (PWA)** | Página do motorista leve, que funciona offline no celular |
+| **S3** (SeaweedFS no ambiente local) | Fotos e assinaturas enviadas direto pelo celular, sem passar pela API |
+
+## Desafios e decisões técnicas
+
+Cada decisão importante está registrada em [docs/adr/](docs/adr/) no formato problema → decisão → consequências.
+
+## Como rodar localmente
+
+Pré-requisitos: Docker com Docker Compose v2.
+
+```bash
+cd deploy
+cp .env.example .env
+docker compose up -d --wait
+./check-infra.sh
+```
+
+| Serviço | Endereço |
+|---|---|
+| PostgreSQL | `localhost:5432` (usuários `core_app` e `tracking_app`) |
+| RabbitMQ (painel) | http://localhost:15672 |
+| S3 | http://localhost:8333 |
+| core-api | http://localhost:8080 (health em `/q/health`) |
+
+Para derrubar tudo e apagar os dados: `docker compose down -v`.
+
+### Kubernetes
+
+Os manifestos do core-api ficam em `deploy/k8s` (Kustomize), com um overlay `local` e um `producao`. Veja [deploy/k8s/README.md](deploy/k8s/README.md).
+
+## Estrutura
+
+```
+apps/core-api             Quarkus: domínio, regras e API
+apps/console              Angular: painel do operador
+apps/driver               React PWA: motorista e rastreio público
+services/tracking-service Go: posições GPS
+services/notification-worker Go: notificações
+deploy/                   Docker Compose, manifestos Kubernetes, scripts e dados de demonstração
+docs/                     arquitetura, ADRs e contrato de eventos
+```
+
+## Próximos passos
+
+- [x] Infraestrutura local e CI
+- [ ] core-api: empresas, login, cadastros e entregas
+- [ ] Viagens e link do motorista
+- [ ] PWA do motorista com fila offline
+- [ ] tracking-service e mapa
+- [ ] Outbox e notificações
+- [ ] Rastreio público
+- [ ] Deploy e dados de demonstração
+
+## Licença
+
+O núcleo do Boleia é licenciado sob a [GNU AGPL-3.0](LICENSE): uso livre, inclusive comercial e em servidor próprio. Quem oferecer uma versão modificada como serviço na rede precisa publicar as modificações sob a mesma licença.
+
+Módulos avançados e a versão hospedada são oferecidos separadamente, e há licença comercial para quem precisar usar o core sem as obrigações da AGPL. Motivos da escolha em [ADR-010](docs/adr/010-licenca-agpl-3-no-core.md).
+
+No momento, o projeto não aceita contribuições de código. Veja [CONTRIBUTING.md](CONTRIBUTING.md).
