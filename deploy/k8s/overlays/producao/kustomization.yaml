@@ -1,6 +1,6 @@
 # Ponto de partida para um cluster real (EKS, GKE, AKS, DOKS, k3s em VPS...).
 # Antes de aplicar:
-#   1. Troque OWNER e a tag da imagem.
+#   1. Publique a imagem no GHCR e ajuste a tag.
 #   2. Ajuste POSTGRES_HOST para o banco gerenciado.
 #   3. Crie o Secret fora do Git (ou via External Secrets / Sealed Secrets):
 #      kubectl -n boleia create secret generic core-api-db --from-literal=CORE_DB_PASSWORD=...
@@ -18,7 +18,7 @@ resources:
 
 images:
   - name: boleia/core-api
-    newName: ghcr.io/OWNER/boleia-core/core-api
+    newName: ghcr.io/cbarauna/boleia-core/core-api
     newTag: 0.1.0
 
 configMapGenerator:

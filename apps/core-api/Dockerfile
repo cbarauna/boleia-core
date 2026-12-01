@@ -33,7 +33,7 @@ FROM eclipse-temurin:21-jre-alpine
 LABEL org.opencontainers.image.title="boleia-core-api" \
       org.opencontainers.image.description="Núcleo do Boleia: entregas, viagens e regras de negócio" \
       org.opencontainers.image.licenses="AGPL-3.0-only" \
-      org.opencontainers.image.source="https://github.com/OWNER/boleia-core"
+      org.opencontainers.image.source="https://github.com/cbarauna/boleia-core"
 
 # Usuário sem privilégios com UID numérico: o Kubernetes só aceita
 # runAsNonRoot quando a imagem declara um UID numérico.

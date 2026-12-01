@@ -45,7 +45,7 @@ No Docker Desktop, a imagem `boleia/core-api:local` construída pelo compose já
 
 O overlay `producao` não funciona sem ajustes:
 
-1. Publique a imagem num registro e troque `OWNER` e a tag em `overlays/producao/kustomization.yaml`.
+1. Publique a imagem em `ghcr.io/cbarauna/boleia-core/core-api` e ajuste a tag em `overlays/producao/kustomization.yaml`.
 2. Aponte `POSTGRES_HOST` para o banco gerenciado.
 3. Crie o Secret fora do Git (ou com External Secrets ou Sealed Secrets):
    ```bash
