@@ -1,0 +1,42 @@
+name: core-api
+
+# Compila e roda os testes do core-api (unitários e de API, com H2 e chaves JWT
+# geradas na hora). O workflow infra cuida da imagem e do Postgres de verdade.
+on:
+  push:
+    branches: [main]
+    paths: ["apps/core-api/**", ".github/workflows/core-api.yml"]
+  pull_request:
+    paths: ["apps/core-api/**", ".github/workflows/core-api.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/core-api
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: apps/core-api/pom.xml
+
+      - name: Compila e roda os testes
+        run: mvn -B -ntp verify
+
+      - name: Relatórios dos testes em caso de falha
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: apps/core-api/target/surefire-reports/
+          retention-days: 7

@@ -1,5 +1,6 @@
 # Boleia
 
+[![core-api](https://github.com/cbarauna/boleia-core/actions/workflows/core-api.yml/badge.svg)](https://github.com/cbarauna/boleia-core/actions/workflows/core-api.yml)
 [![infra](https://github.com/cbarauna/boleia-core/actions/workflows/infra.yml/badge.svg)](https://github.com/cbarauna/boleia-core/actions/workflows/infra.yml)
 [![Licença: AGPL-3.0](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-blue.svg)](LICENSE)
 
